@@ -30,8 +30,22 @@ PigLauncher 独立维护版本号，手动递增。当前版本为 `0.1.0-previe
 1. 修改 `dev/PCL-CE/Plain Craft Launcher 2/metadata.json`：`base` 为 `x.y.z`，`suffix` 为 `preview.N`；稳定版将 `suffix` 设为 `""`。
 2. 同步主程序 `csproj`：`Version` 为完整版本，`AssemblyVersion` 和 `FileVersion` 为 `x.y.z.0`。`upstream`、`code` 是上游及内部信息，不按此规则自动递增。
 3. 新建对应的 `releases/<完整版本>.md`，提交源码并推送 `v<完整版本>` 标签。
-4. Actions 从标签构建，校验版本一致性，直接发布 `PigLauncher.exe` 和 `SHA256SUMS.txt`；不生成 ZIP、README、build-info 或 licenses 目录。也可手动运行 `Build release` 并选择已有标签，构建使用该标签中的脚本。
+4. [Build release](.github/workflows/release.yml) 从标签构建，校验版本和[服务配置](SERVICE-CONFIGURATION.md)，将 `PigLauncher.exe` 和 `SHA256SUMS.txt` 上传至 **Release 草稿**。手动运行时显式指定目标标签，避免误用表单预填的旧版本。
 
-预览版设置 GitHub `prerelease=true`，稳定版设置 `prerelease=false`；两者均创建或更新 **Release 草稿**，不会自动公开，也不会覆盖已发布的 Release。核验后手动发布；已发布版本的标签保持固定。`v0.1.0-preview.1` 未发布，草稿已移除，标签与源码历史保留。
+当前只提供 Windows x64 标准单文件版和校验文件。只有维护者明确提出开始准备压缩 Release 体积时，才启动压缩方案的评估、构建或发布。常规发布沿用现有打包参数。
+
+## 从草稿到公开发布
+
+1. **核对构建。** 确认 Actions 成功、标签指向预期源码提交，草稿中的构建链接和提交号与之对应。预览版使用 `prerelease=true`，稳定版使用 `prerelease=false`。工作流只创建或更新草稿，不会自动公开或覆盖已发布版本。
+2. **核对附件。** 下载草稿中的两个文件，用 `Get-FileHash -Algorithm SHA256` 复算各自的哈希，与 GitHub 附件的 `digest` 比对。再核对 `SHA256SUMS.txt` 中的文件名和 EXE 哈希。用这份 EXE 复测受影响的入口，尤其是依赖发布配置的页面。
+3. **按改动验收。** 仅改界面时，使用隔离档案和模拟实例，确认目标页面、弹窗或操作按钮可用。下载流程停在确认前。如遇网络异常，分别记录重试是否发起、数据是否加载成功。涉及底层行为变化时补测对应功能。
+4. **检查正文。** 按上文流程确认选图。工作流读取标签内的说明，之后补充的图片和图注需要同步到草稿。检查更新要点、已知问题、验证范围和图片链接，确认截图默认收起。
+5. **手动公开并复查。** 打开公开页，核对版本状态、下载链接、附件 ID 和哈希。检查折叠区外没有预览图，展开后图数、顺序和内容正确。将构建、实测与公开页结果记入 [VALIDATION.md](VALIDATION.md)。
+
+## 发布后维护
+
+已公开的版本标签保持固定。补图或更正说明前先保存原正文，核对线上内容是否已被其他人更新。只修改正文时无需重新构建。修改后复查公开页，必要时用保存的正文恢复。
 
 仅调整下载形式且 EXE 内容不变时，可人工更新现有 Release 附件和校验文件，不移动标签或递增版本。程序或内嵌配置发生变化时发布新版本。
+
+`v0.1.0-preview.1` 未发布，草稿已移除，标签与源码历史保留。

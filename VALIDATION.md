@@ -4,6 +4,22 @@
 
 ## 0.1.0-preview.3 界面验证
 
+### 2026-12-16 发布与配图复核
+
+[Actions 构建 49755682421](https://github.com/xcy1221/PigLauncher/actions/runs/49755682421) 从标签 `v0.1.0-preview.3` 的[源码提交 b584b36](https://github.com/xcy1221/PigLauncher/commit/b584b3639623359936012c85dcb5df2271d143f8) 生成[本次预览版](https://github.com/xcy1221/PigLauncher/releases/tag/v0.1.0-preview.3)。版本与服务配置检查通过。沿用 Windows x64 标准单文件版，未启用压缩方案。
+
+| 发布环节 | 复核结果 |
+|---|---|
+| 草稿附件 | `PigLauncher.exe` 为 202,166,064 字节，`SHA256SUMS.txt` 为 83 字节。两个文件的本地 SHA-256 均与 GitHub 记录一致，校验文件中的 EXE 名称和哈希匹配。 |
+| 发布包复测 | 在 WIN-DOCKER 运行草稿中的 EXE，CurseForge 世界与 Modrinth 模组均能列出。选择 Minecraft 1.21.1 和 Fabric 后，「开始下载」可用，按 Esc 返回保留搜索内容。未提交下载。 |
+| 网络限制 | 连接 `maven.neoforged.net` 超时。点击 NeoForge 的「重试」能再次发起请求，版本列表仍未加载成功。 |
+| 公开发布 | 手动公开为预览版。EXE 与校验文件的公开下载链接均返回 HTTP 200。 |
+| 配图与折叠 | 维护者确认选图后，[补入六张实拍图](https://github.com/xcy1221/PigLauncher/commit/715658de705f4c987e9dea2921e001f29a5b2d2b)，随后[统一改为默认折叠](https://github.com/xcy1221/PigLauncher/commit/11dfdc0ca4c384fd6500ec1663b372a4705314f5)。六张图均在「界面预览」内，图片链接全部返回 HTTP 200，哈希与原图一致。下载链接、更新要点和验证说明保持可见。标签、两个附件的 ID 与哈希均未改变。 |
+
+发布版 `PigLauncher.exe` 的 SHA-256 为 `684c570949390253f80bc453477448a43d3a1064f10ea81641404312d3ea710d`。
+
+界面验收 `pl-20261216-p3-ui` 包含三次本地候选包运行和一次草稿发布包复测，共 82 张截图。公开后另用同一 EXE、演示离线档案和八个模拟实例实拍六张[发布配图](releases/images/0.1.0-preview.3/)，运行编号 `pl-20261216-p3-preview`。五次运行均正常退出，日志均未检出此前的空引用或页面切换错误。来宾测试目录已清理，本地证据保存在 `.local/functional-tests/<运行编号>/`。
+
 ### 发布候选包的窗口操作
 
 2026-12-16 在 WIN-DOCKER 用六个模拟实例验证 Windows x64 候选包，运行编号 `pl-20261216-p3-ui`。验收以点击后显示目标页面、可用控件或明确的空状态为准。需要联网的页面允许查看自动加载与重试状态。本轮没有提交游戏或资源下载、账号授权、导出或游戏启动任务。
@@ -20,7 +36,7 @@
 
 本地候选包未嵌入项目服务配置，“世界”页显示缺少 CurseForge 配置，其余社区资源可显示 Modrinth 结果。NeoForge 版本列表曾加载失败，已验证重试入口。没有据此判断各个网络源的可用性。正式附件由标签工作流单独构建并校验服务配置。
 
-三次窗口运行均正常退出，三个日志未发现 `PageChangeActual`、空引用或导航控件错误。截图与日志保存在本地 `.local/functional-tests/pl-20261216-p3-ui/evidence/`。以下为此前开发期间的验证记录。
+三次本地候选包运行的日志未发现 `PageChangeActual`、空引用或导航控件错误。发布包的复测结果见本节开头。
 
 ### 开发阶段的界面检查
 
