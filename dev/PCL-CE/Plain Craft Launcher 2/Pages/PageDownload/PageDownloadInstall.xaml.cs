@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -22,6 +23,14 @@ public partial class PageDownloadInstall
         Loaded += (_, _) => Init();
         InitializeComponent();
         PanScroll = PanBack;
+        RefreshHeaderText();
+        VersionSearch.TextChanged += (_, _) =>
+        {
+            PanBack.ScrollToHome();
+            FilterVersions();
+        };
+        InitializeEditions();
+        InitializeRetries();
         LoadMinecraft.Text = Lang.Text("Download.Version.LoadingList");
         WeakLanguageChanged.Add(this, OnLanguageChanged);
         BtnBack.Click += (_, _) => ExitSelectPage();
@@ -44,7 +53,6 @@ public partial class PageDownloadInstall
         LoadLabyMod.StateChanged += (_, _, _) => ReloadSelected();
         CardLabyMod.Swap += (_, _) => ReloadSelected();
         TextSelectName.TextChanged += TextSelectName_TextChanged;
-        TextSelectName.ValidateChanged += TextSelectName_ValidateChanged;
         CardOptiFine.PreviewSwap += CardOptiFine_PreviewSwap;
         LoadOptiFine.StateChanged += (_, _, _) => OptiFine_Loaded();
         BtnOptiFineClear.MouseLeftButtonUp += OptiFine_Clear;
@@ -85,14 +93,13 @@ public partial class PageDownloadInstall
 
     private void LoaderInit()
     {
-        disabledPageAnimControls.Add(BtnStart);
         PageLoaderInit(LoadMinecraft, PanLoad, PanAllBack, null, ModDownload.dlClientListLoader,
             _ => LoadMinecraft_OnFinish());
     }
 
     private void Init()
     {
-        PanBack.ScrollToHome();
+        if (!isLoad) PanBack.ScrollToHome();
         ModDownload.dlOptiFineListLoader.Start();
         ModDownload.dlLiteLoaderListLoader.Start();
         ModDownload.dlFabricListLoader.Start();
@@ -137,10 +144,10 @@ public partial class PageDownloadInstall
             }
             case MyLoading.MyLoadingState.Error:
             {
-                var message = ((ModLoader.LoaderBase)loader.State).Error.Message;
+                var message = ((ModLoader.LoaderBase)loader.State).Error?.Message;
                 return message == Lang.Text("Download.Install.State.NoVersion")
                     ? Lang.Text("Download.Install.State.NoVersion")
-                    : Lang.Text("Download.Install.State.GetFailed", message);
+                    : Lang.Text("Application.Control.Loading.Failed");
             }
             case MyLoading.MyLoadingState.Unloaded:
             {
@@ -164,14 +171,19 @@ public partial class PageDownloadInstall
     // 页面切换动画
     public bool isInSelectPage;
     private bool isFirstLoaded;
+    private double _versionScrollOffset;
 
     private void EnterSelectPage()
     {
         if (isInSelectPage)
             return;
         isInSelectPage = true;
-
-        PanInner.Margin = new Thickness(25d, 10d, 25d, 40d);
+        GameTitle.Text = "Minecraft " + _vanillaName;
+        _versionScrollOffset = PanBack.VerticalOffset;
+        VersionHeader.Visibility = Visibility.Collapsed;
+        SelectionHeader.Visibility = Visibility.Visible;
+        InstallBar.IsEnabled = false;
+        InstallBar.Visibility = Visibility.Visible;
 
         autoSelectedFabricApi = false;
         autoSelectedOptiFabric = false;
@@ -182,8 +194,6 @@ public partial class PageDownloadInstall
         PanBack.IsHitTestVisible = false;
         PanBack.ScrollToHome();
 
-        disabledPageAnimControls.Remove(BtnStart);
-        BtnStart.Show = true;
         CardOptiFine.IsSwapped = true;
         CardLiteLoader.IsSwapped = true;
         CardForge.IsSwapped = true;
@@ -193,12 +203,6 @@ public partial class PageDownloadInstall
         CardFabricApi.IsSwapped = true;
         CardOptiFabric.IsSwapped = true;
         CardLabyMod.IsSwapped = true;
-
-        if (!States.Hint.InstallPageBack)
-        {
-            States.Hint.InstallPageBack = true;
-            HintService.Hint(Lang.Text("Download.Install.Hint.MinecraftBack"));
-        }
 
         // 如果在选择页面按了刷新键，选择页的东西可能会由于动画被隐藏，但不会由于加载结束而再次显示，因此这里需要手动恢复
         foreach (var control in GetAllAnimControls(PanSelect))
@@ -245,6 +249,8 @@ public partial class PageDownloadInstall
                 LabyMod_Loaded();
                 ReloadSelected();
                 PanMinecraft.Visibility = Visibility.Collapsed;
+                InstallBar.IsEnabled = true;
+                if (IsVisible) BtnBack.Focus();
             }, after: true),
             ModAnimation.AaOpacity(PanSelect, 1d - PanSelect.Opacity, 70, 100),
             ModAnimation.AaTranslateX(PanSelect, -((TranslateTransform)PanSelect.RenderTransform).X, 160, 100,
@@ -289,10 +295,9 @@ public partial class PageDownloadInstall
             return;
         isInSelectPage = false;
 
-        PanInner.Margin = new Thickness(25d, 10d, 25d, 25d);
-
-        disabledPageAnimControls.Add(BtnStart);
-        BtnStart.Show = false;
+        InstallBar.Visibility = Visibility.Collapsed;
+        SelectionHeader.Visibility = Visibility.Collapsed;
+        VersionHeader.Visibility = Visibility.Visible;
         ClearSelected(); // 清除已选择项
         PanMinecraft.Visibility = Visibility.Visible;
         PanSelect.IsHitTestVisible = false;
@@ -304,7 +309,7 @@ public partial class PageDownloadInstall
         {
             ModAnimation.AaOpacity(PanSelect, -PanSelect.Opacity, 70, 10),
             ModAnimation.AaTranslateX(PanSelect, 50d - ((TranslateTransform)PanSelect.RenderTransform).X, 90, 10),
-            ModAnimation.AaCode(() => PanBack.ScrollToHome(), after: true),
+            ModAnimation.AaCode(() => PanBack.ScrollToVerticalOffset(_versionScrollOffset), after: true),
             ModAnimation.AaOpacity(PanMinecraft, 1d - PanMinecraft.Opacity, 70, 100),
             ModAnimation.AaTranslateX(PanMinecraft, -((TranslateTransform)PanMinecraft.RenderTransform).X, 160, 100,
                 new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.ExtraStrong)),
@@ -312,12 +317,14 @@ public partial class PageDownloadInstall
             {
                 PanSelect.Visibility = Visibility.Collapsed;
                 PanBack.IsHitTestVisible = true;
+                if (IsVisible) VersionSearch.TextBox.Focus();
             }, after: true)
         }, "FrmDownloadInstall SelectPageSwitch");
     }
 
-    public void MinecraftSelected(MyListItem sender, MouseButtonEventArgs e)
+    public void MinecraftSelected(MyListItem sender, MouseButtonEventArgs? e)
     {
+        if (isInSelectPage) return;
         _vanillaName = sender.Title;
         _vanillaData = (JsonObject)(dynamic)sender.Tag;
         _vanillaIcon = sender.Logo;
@@ -767,6 +774,7 @@ public partial class PageDownloadInstall
             HintModOptiFine.Visibility = Visibility.Visible;
         else
             HintModOptiFine.Visibility = Visibility.Collapsed;
+        RefreshEditions();
         // 结束
         }
         finally
@@ -783,6 +791,12 @@ public partial class PageDownloadInstall
         _vanillaName = null;
         _vanillaData = null;
         _vanillaIcon = null;
+        ClearComponents();
+    }
+
+    private void ClearComponents()
+    {
+        autoSelectedFabricApi = autoSelectedLegacyFabricApi = autoSelectedOptiFabric = false;
         selectedOptiFine = null;
         selectedLiteLoader = null;
         _selectedLoaderType = null;
@@ -799,6 +813,143 @@ public partial class PageDownloadInstall
         selectedLabyModChannel = null;
         selectedLegacyFabric = null;
         selectedLegacyFabricApi = null;
+    }
+
+    // 只重试失败的列表。原有加载器继续负责下载源、兼容性及版本筛选。
+    private readonly List<(MyLoading Loading, MyCard Card, TextBlock Status, Button Retry)> _retryButtons = [];
+
+    private void InitializeRetries()
+    {
+        void Add(MyLoading loading, MyCard card, TextBlock status)
+        {
+            var retry = new Button
+            {
+                Height = 30, Margin = new Thickness(0, 5, 9, 0),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Visibility = Visibility.Collapsed
+            };
+            retry.SetResourceReference(StyleProperty, "InstallAction");
+            retry.SetResourceReference(ContentControl.ContentProperty, "Launch.Homepage.LoadFailed.Retry");
+            retry.Click += (_, _) =>
+            {
+                if (!isInSelectPage || loading.State is not ModLoader.LoaderBase { LoadingState: MyLoading.MyLoadingState.Error } loader)
+                    return;
+                loader.Start(loading == LoadForge ? _vanillaName : null, isForceRestart: true);
+            };
+            card.Children.Add(retry);
+            _retryButtons.Add((loading, card, status, retry));
+        }
+        Add(LoadForge, CardForge, LabForge);
+        Add(LoadNeoForge, CardNeoForge, LabNeoForge);
+        Add(LoadFabric, CardFabric, LabFabric);
+        Add(LoadOptiFine, CardOptiFine, LabOptiFine);
+        Add(LoadFabricApi, CardFabricApi, LabFabricApi);
+        Add(LoadLegacyFabric, CardLegacyFabric, LabLegacyFabric);
+        Add(LoadLegacyFabricApi, CardLegacyFabricApi, LabLegacyFabricApi);
+        Add(LoadOptiFabric, CardOptiFabric, LabOptiFabric);
+        Add(LoadCleanroom, CardCleanroom, LabCleanroom);
+        Add(LoadLabyMod, CardLabyMod, LabLabyMod);
+        Add(LoadLiteLoader, CardLiteLoader, LabLiteLoader);
+    }
+
+    private void RefreshRetries()
+    {
+        var failure = Lang.Text("Application.Control.Loading.Failed");
+        foreach (var (loading, card, status, retry) in _retryButtons)
+        {
+            // 不兼容、无可用版本与网络失败必须区分，前两种不提供重试。
+            var loader = loading.State as ModLoader.LoaderBase;
+            var failed = loader?.LoadingState == MyLoading.MyLoadingState.Error && status.Text == failure;
+            retry.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
+            status.Margin = new Thickness(0, 0, failed ? 84 : 46, 0);
+            retry.ToolTip = failed ? loader?.Error?.Message : null;
+            status.ToolTip = failed ? retry.ToolTip : status.Text;
+            if (failed)
+            {
+                status.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush2");
+                System.Windows.Automation.AutomationProperties.SetName(retry,
+                    $"{Lang.Text("Launch.Homepage.LoadFailed.Retry")} {card.Title}");
+            }
+        }
+    }
+
+    // 快捷入口复用下方组件的图标、兼容性检查与安装状态。
+    private readonly List<(ToggleButton Button, MyCard Card, TextBlock Status, Func<bool> Selected)> _editions = [];
+    private ToggleButton _baseEdition;
+
+    private void InitializeEditions()
+    {
+        ToggleButton Tile(string key)
+        {
+            var button = new ToggleButton
+            {
+                Style = (Style)EditionTiles.FindResource("EditionTile"),
+                Content = key
+            };
+            EditionTiles.Children.Add(button);
+            return button;
+        }
+
+        _baseEdition = Tile("Vanilla");
+        _baseEdition.Click += (_, _) =>
+        {
+            ClearComponents();
+            foreach (var card in PanSelect.Children.OfType<MyCard>().Where(card => card.CanSwap))
+                card.IsSwapped = true;
+            ReloadSelected();
+            PanBack.ScrollToHome();
+        };
+        void Add(string key, ImageSource icon, MyCard card, TextBlock status, Func<bool> selected)
+        {
+            var button = Tile(key);
+            button.Tag = icon;
+            _editions.Add((button, card, status, selected));
+            button.Click += (_, _) =>
+            {
+                ReloadSelected();
+                if (!button.IsEnabled || card.Visibility != Visibility.Visible) return;
+                card.IsSwapped = false;
+                ReloadSelected();
+                card.BringIntoView(new Rect(0, 0, card.ActualWidth, 125));
+            };
+        }
+        Add("Forge", ImgForge.Source, CardForge, LabForge, () => selectedForge != null);
+        Add("Fabric", ImgFabric.Source, CardFabric, LabFabric, () => selectedFabric != null);
+        Add("NeoForge", ImgNeoForge.Source, CardNeoForge, LabNeoForge, () => selectedNeoForge != null);
+        Add("OptiFine", ImgOptiFine.Source, CardOptiFine, LabOptiFine, () => selectedOptiFine != null);
+    }
+
+    private void RefreshEditions()
+    {
+        var snapshot = _vanillaData?["type"]?.ToString() is "snapshot" or "pending";
+        _baseEdition.Content = Lang.Text(snapshot ? "Download.Version.Type.Snapshot" : "Minecraft.Version.Vanilla");
+        _baseEdition.Tag = _vanillaIcon;
+        _baseEdition.IsChecked = selectedForge is null && selectedFabric is null && selectedNeoForge is null &&
+                                 selectedCleanroom is null && selectedLiteLoader is null && selectedLegacyFabric is null &&
+                                 selectedLabyModVersion is null && selectedOptiFine is null;
+        var components = new List<string> { "Minecraft " + _vanillaName };
+        if (_baseEdition.IsChecked == true) components.Add((string)_baseEdition.Content);
+        if (selectedForge != null) components.Add("Forge " + LabForge.Text);
+        if (selectedNeoForge != null) components.Add("NeoForge " + LabNeoForge.Text);
+        if (selectedFabric != null) components.Add("Fabric " + LabFabric.Text);
+        if (selectedLegacyFabric != null) components.Add("Legacy Fabric " + LabLegacyFabric.Text);
+        if (selectedCleanroom != null) components.Add("Cleanroom " + LabCleanroom.Text);
+        if (selectedLabyModVersion != null) components.Add("LabyMod " + LabLabyMod.Text);
+        if (selectedLiteLoader != null) components.Add("LiteLoader");
+        if (selectedOptiFine != null) components.Add("OptiFine " + LabOptiFine.Text);
+        if (selectedFabricApi != null) components.Add("Fabric API " + LabFabricApi.Text);
+        if (selectedLegacyFabricApi != null) components.Add("Legacy Fabric API " + LabLegacyFabricApi.Text);
+        if (selectedOptiFabric != null) components.Add("OptiFabric " + LabOptiFabric.Text);
+        EditionSummary.Text = string.Join("  ·  ", components);
+        EditionSummary.ToolTip = EditionSummary.Text;
+        RefreshRetries();
+        foreach (var (button, card, status, selected) in _editions)
+        {
+            button.Visibility = card.Visibility;
+            button.IsChecked = selected();
+            button.IsEnabled = card.Visibility == Visibility.Visible && card.MainSwap.Visibility == Visibility.Visible;
+            button.ToolTip = card.Title + " · " + status.Text;
+        }
     }
 
     /// <summary>
@@ -931,11 +1082,6 @@ public partial class PageDownloadInstall
         ReloadSelected();
     }
 
-    private void TextSelectName_ValidateChanged(object sender, EventArgs e)
-    {
-        BtnStart.IsEnabled = TextSelectName.IsValidated;
-    }
-
     #endregion
 
     #region 加载器
@@ -1002,15 +1148,77 @@ public partial class PageDownloadInstall
                 .OrderByDescending(McVersionClassifier.GetReleaseTime)
                 .ToList();
 
-        PanMinecraft.Children.Clear();
+        _versions = dict;
+        FilterVersions();
+    }
 
-        _AddLatestVersionCard(dict);
-        _AddCategoryCards(dict, categoryOrder);
+    private Dictionary<McVersionCategory, List<JsonObject>>? _versions;
+
+    private void RefreshHeaderText()
+    {
+        NameLabel.Text = Lang.IsChineseMainland ? "实例名称" : Lang.Text("Download.Comp.Detail.InputInstanceName");
+        VersionSearch.HintText = Lang.IsChineseMainland ? "搜索游戏版本，如 1.21.1" : Lang.Text("Common.Action.Search");
+    }
+
+    private void ResetVersionSearch(object sender, RoutedEventArgs e)
+    {
+        VersionSearch.Text = string.Empty;
+        VersionSearch.TextBox.Focus();
+    }
+
+    private void Install_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (isInSelectPage) return;
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            VersionSearch.TextBox.Focus();
+            VersionSearch.TextBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && VersionSearch.Text.Length > 0)
+        {
+            ResetVersionSearch(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && VersionSearch.IsKeyboardFocusWithin && !e.IsRepeat)
+        {
+            // 精确匹配直接进入配置页，回车不会在这里启动下载。
+            var query = VersionSearch.Text.Trim();
+            var version = _versions?.Values.SelectMany(items => items).FirstOrDefault(v =>
+                string.Equals(v["id"]?.ToString(), query, StringComparison.OrdinalIgnoreCase));
+            if (version == null || query.Length == 0) return;
+            MinecraftSelected(ModDownloadLib.McDownloadListItem(version, (_, _) => { }, false), null);
+            e.Handled = true;
+        }
+    }
+
+    private void FilterVersions()
+    {
+        if (_versions == null) return;
+        var query = VersionSearch.Text.Trim();
+        var versions = _versions;
+        VersionCards.Children.Clear();
+        if (query.Length == 0)
+            _AddLatestVersionCard(versions);
+        else
+        {
+            // 精确命中放到最上方，与按回车选中的版本一致。其余仍按发布时间排列。
+            bool Exact(JsonObject v) => string.Equals(v["id"]?.ToString(), query, StringComparison.OrdinalIgnoreCase);
+            versions = _versions.ToDictionary(pair => pair.Key, pair => pair.Value.Where(v =>
+                v["id"]?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true)
+                .OrderByDescending(Exact).ToList());
+            versions = versions.OrderByDescending(pair => pair.Value.Count > 0 && Exact(pair.Value[0]))
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+        }
+        _AddCategoryCards(versions, versions.Keys, query.Length > 0);
+        NoVersions.Visibility = VersionCards.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void _OnLanguageChanged() => ModBase.RunInUi(() =>
     {
+        RefreshHeaderText();
         LoadMinecraft.Text = Lang.Text("Download.Version.LoadingList");
+        if (isInSelectPage) ReloadSelected();
         if (ModDownload.dlClientListLoader.output.Value?["versions"] is JsonArray versions)
             _RebuildVersionCards(versions);
     });
@@ -1050,19 +1258,19 @@ public partial class PageDownloadInstall
         var cardInfo = new MyCard
         {
             Title = Lang.Text("Download.Version.Latest.Title"),
-            Margin = new Thickness(0d, 15d, 0d, 15d)
+            Margin = new Thickness(0d, 0d, 0d, 15d)
         };
 
         var panInfo = _CreateVersionStack(latestVersions);
         MyCard.StackInstall(ref panInfo, _StackInstall);
 
         cardInfo.Children.Add(panInfo);
-        PanMinecraft.Children.Insert(0, cardInfo);
+        VersionCards.Children.Add(cardInfo);
     }
 
     private void _AddCategoryCards(
         Dictionary<McVersionCategory, List<JsonObject>> dict,
-        IEnumerable<McVersionCategory> categoryOrder)
+        IEnumerable<McVersionCategory> categoryOrder, bool searching)
     {
         foreach (var category in categoryOrder)
         {
@@ -1083,9 +1291,12 @@ public partial class PageDownloadInstall
 
             // 不能使用 AddressOf，这导致了 #535，原因完全不明，疑似是编译器 Bug
             card.InstallMethod = _StackInstall;
-            card.IsSwapped = true;
+            if (searching && versions.Count <= 16)
+                MyCard.StackInstall(ref stack, _StackInstall);
+            else
+                card.IsSwapped = true;
 
-            PanMinecraft.Children.Add(card);
+            VersionCards.Children.Add(card);
         }
     }
 
@@ -1102,14 +1313,26 @@ public partial class PageDownloadInstall
 
     private static void _StackInstall(StackPanel stack)
     {
-        foreach (var item in (IEnumerable)stack.Tag)
-            stack.Children.Add(
-                ModDownloadLib.McDownloadListItem(
-                    (JsonObject)item,
-                    (sender, e) => ModMain.frmDownloadInstall.MinecraftSelected((MyListItem)sender, e),
-                    false
-                )
-            );
+        foreach (JsonObject version in (IEnumerable)stack.Tag)
+        {
+            var item = ModDownloadLib.McDownloadListItem(version,
+                (sender, e) => ModMain.frmDownloadInstall.MinecraftSelected((MyListItem)sender, e), false);
+            item.Height = 52;
+            var row = new DockPanel();
+            var install = new Button
+            {
+                MinWidth = 72, Margin = new Thickness(12, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            install.SetResourceReference(StyleProperty, "InstallAction");
+            install.SetResourceReference(ContentControl.ContentProperty, "Tools.Test.CustomDownload.Select");
+            System.Windows.Automation.AutomationProperties.SetName(install, $"{Lang.Text("Tools.Test.CustomDownload.Select")} {item.Title}");
+            install.Click += (_, _) => ModMain.frmDownloadInstall.MinecraftSelected(item, null);
+            DockPanel.SetDock(install, Dock.Right);
+            row.Children.Add(install);
+            row.Children.Add(item);
+            stack.Children.Add(row);
+        }
     }
 
     /// <summary>
@@ -1131,7 +1354,7 @@ public partial class PageDownloadInstall
         if (LoadOptiFine is null || LoadOptiFine.State.LoadingState == MyLoading.MyLoadingState.Run)
             return Lang.Text("Download.Install.State.Loading");
         if (LoadOptiFine.State.LoadingState == MyLoading.MyLoadingState.Error)
-            return $"{Lang.Text("Download.Install.State.GetVersionListFailed")}{((ModLoader.LoaderBase)LoadOptiFine.State).Error.Message}";
+            return GetLoaderError(LoadOptiFine);
         // 检查 Forge 1.13 - 1.14.3：全部不兼容
         if (_selectedLoaderType == ModLoaderType.Forge && McVersionComparer.CompareVersion(_vanillaName, "1.13") >= 0 &&
             McVersionComparer.CompareVersion("1.14.3", _vanillaName) >= 0) return Lang.Text("Download.Install.Compat.IncompatibleWithLoader", _selectedLoaderType);
@@ -1852,7 +2075,7 @@ public partial class PageDownloadInstall
         if (LoadLegacyFabric is null || LoadLegacyFabric.State.LoadingState == MyLoading.MyLoadingState.Run)
             return Lang.Text("Download.Install.State.Loading");
         if (LoadLegacyFabric.State.LoadingState == MyLoading.MyLoadingState.Error)
-            return $"{Lang.Text("Download.Install.State.GetVersionListFailed")}{((ModLoader.LoaderBase)LoadLegacyFabric.State).Error.Message}";
+            return GetLoaderError(LoadLegacyFabric);
         foreach (JsonObject Version in ModDownload.dlLegacyFabricListLoader.output.Value["game"].AsArray())
             if ((Version["version"].ToString() ?? "") == (_vanillaName ?? ""))
             {
@@ -1959,7 +2182,7 @@ public partial class PageDownloadInstall
         if (LoadLegacyFabricApi is null || LoadLegacyFabricApi.State.LoadingState == MyLoading.MyLoadingState.Run)
             return Lang.Text("Download.Install.State.Loading");
         if (LoadLegacyFabricApi.State.LoadingState == MyLoading.MyLoadingState.Error)
-            return $"{Lang.Text("Download.Install.State.GetVersionListFailed")}{((ModLoader.LoaderBase)LoadLegacyFabricApi.State).Error.Message}";
+            return GetLoaderError(LoadLegacyFabricApi);
         if (selectedAPIName is not null && !ReferenceEquals(selectedAPIName, "Legacy Fabric API"))
             return Lang.Text("Download.Install.Compat.IncompatibleWithLoader", selectedAPIName);
         if (ModDownload.dlLegacyFabricApiLoader.output is null)
@@ -2202,7 +2425,7 @@ public partial class PageDownloadInstall
         if (LoadLabyMod is null || LoadLabyMod.State.LoadingState == MyLoading.MyLoadingState.Run)
             return Lang.Text("Download.Install.State.Loading");
         if (LoadLabyMod.State.LoadingState == MyLoading.MyLoadingState.Error)
-            return $"{Lang.Text("Download.Install.State.GetVersionListFailed")}{((ModLoader.LoaderBase)LoadLabyMod.State).Error.Message}";
+            return GetLoaderError(LoadLabyMod);
         // 检查 Loader
         if (GetLoaderError(LoadLabyMod) is not null)
             return GetLoaderError(LoadLabyMod);
@@ -2321,12 +2544,16 @@ public partial class PageDownloadInstall
 
     private void TextSelectName_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && BtnStart.IsEnabled)
+        if (e.Key == Key.Enter && !e.IsRepeat && BtnStart.IsEnabled)
+        {
+            e.Handled = true;
             BtnStart_Click();
+        }
     }
 
     private void BtnStart_Click()
     {
+        if (!isInSelectPage || !BtnStart.IsEnabled || !TextSelectName.IsValidated) return;
         if (!RestrictedFeaturePolicy.Check("minecraft-install")) return;
         // 确认版本隔离
         if (_selectedLoaderType is not null &&

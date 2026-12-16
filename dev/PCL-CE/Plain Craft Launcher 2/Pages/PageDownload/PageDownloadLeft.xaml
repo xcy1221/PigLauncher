@@ -9,7 +9,7 @@
             <local:MyListItem x:Name="ItemInstall" Checked="True" IsScaleAnimationEnabled="False" Type="RadioBox"
                               Check="PageCheck"
                               Tag="1" MinPaddingRight="35" Height="36" VerticalAlignment="Top"
-                              Title="{DynamicResource Download.Left.Minecraft}"
+                              Title="{DynamicResource Minecraft.Download.Stage.InstallGame}"
                               SvgIcon="lucide/boxes">
                 <local:MyListItem.Buttons>
                     <x:Array Type="{x:Type local:MyIconButton}">

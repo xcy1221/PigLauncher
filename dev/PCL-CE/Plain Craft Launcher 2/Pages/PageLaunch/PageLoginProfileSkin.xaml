@@ -1,75 +1,87 @@
 <Grid x:Class="PCL.PageLoginProfileSkin" Tag="False"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:PCL"
-      mc:Ignorable="d"
-      d:DesignHeight="450" d:DesignWidth="800">
-    <Grid Margin="0,0,0,0" Background="{StaticResource ColorBrushTransparent}" Name="PanData">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="34" />
-            <ColumnDefinition />
-            <ColumnDefinition Width="34" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="80" />
-            <RowDefinition Height="Auto" MinHeight="30" />
-            <RowDefinition />
-        </Grid.RowDefinitions>
-        <StackPanel Grid.Column="1" Grid.Row="1" VerticalAlignment="Top">
-            <local:MySkin HorizontalAlignment="Center" VerticalAlignment="Top" x:Name="Skin" HasCape="False"
-                          Margin="0,0,0,10" IsHitTestVisible="False" />
-            <TextBlock Name="TextName" Text="Username" Margin="8,0" FontSize="16" HorizontalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock Name="TextType" Text="AuthType" Margin="8,4,8,5" FontSize="12" HorizontalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ColorBrushGray4}" />
-        </StackPanel>
-        <local:MyCard Grid.Column="1" Grid.Row="2" HorizontalAlignment="Center" x:Name="PanButtons" Opacity="0"
-                      CornerRadius="5" Margin="0,8,0,0">
-            <StackPanel Orientation="Horizontal" Margin="10,3,9,3">
-                <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnSkin"
-                                    ToolTip="{DynamicResource Launch.Account.ProfileSkin.SkinsAndCapes}"
-                                    ToolTipService.Placement="Center"
-                                    ToolTipService.VerticalOffset="35" ToolTipService.HorizontalOffset="1"
-                                    ToolTipService.InitialShowDelay="50"
-                                    LogoScale="1.08"
-                                    SvgIcon="lucide/shirt">
-                    <local:MyIconButton.ContextMenu>
-                        <ContextMenu Closed="MenuAccountOptions_Closed" HorizontalOffset="10" VerticalOffset="18">
-                            <local:MyMenuItem Click="Skin_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.ChangeSkin}" />
-                            <local:MyMenuItem Click="BtnSkinSave_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.SaveSkin}" />
-                            <local:MyMenuItem Click="BtnSkinRefresh_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.RefreshSkin}" />
-                            <local:MyMenuItem Click="BtnSkinCape_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.ChangeCape}" />
-                        </ContextMenu>
-                    </local:MyIconButton.ContextMenu>
-                </local:MyIconButton>
-                <local:MyIconButton Height="24" Margin="0,0,9,0" x:Name="BtnEdit"
-                                    ToolTip="{DynamicResource Launch.Account.ProfileSkin.EditProfile}"
-                                    ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
-                                    ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
-                                    LogoScale="1.1"
-                                    SvgIcon="lucide/pencil">
-                    <local:MyIconButton.ContextMenu>
-                        <ContextMenu Closed="MenuAccountOptions_Closed" HorizontalOffset="10" VerticalOffset="18">
-                            <local:MyMenuItem Click="BtnEditPassword_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.EditPassword}" />
-                            <local:MyMenuItem Click="BtnEditName_Click"
-                                              Header="{DynamicResource Launch.Account.ProfileSkin.EditUsername}" />
-                        </ContextMenu>
-                    </local:MyIconButton.ContextMenu>
-                </local:MyIconButton>
-                <local:MyIconButton Height="24" x:Name="BtnSelect" Margin="0,0,0,0" Click="ChangeProfile"
-                                    ToolTip="{DynamicResource Launch.Account.ProfileSkin.SwitchProfile}"
-                                    ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
-                                    ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
-                                    LogoScale="1.15"
-                                    SvgIcon="lucide/arrow-right-left" />
-            </StackPanel>
-        </local:MyCard>
-    </Grid>
+      xmlns:svg="clr-namespace:PCL.Core.UI.Controls.SvgIcon;assembly=PCL.Core">
+    <Grid.Resources>
+        <Style TargetType="Button" x:Key="AccountAction">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="9" Padding="11,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource ColorBrush7}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource ColorBrush7}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource ColorBrush6}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Grid.Resources>
+    <StackPanel Margin="0,8,0,0" VerticalAlignment="Center">
+        <Border Background="{DynamicResource ColorBrush8}" CornerRadius="12" Padding="12" Margin="0,0,0,6">
+            <DockPanel>
+                <local:MySkin x:Name="Skin" HasCape="False" IsHitTestVisible="False" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Name="TextName" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    <TextBlock Name="TextType" Margin="0,4,0,0" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource ColorBrushGray2}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Button x:Name="BtnSkin" Style="{StaticResource AccountAction}" AutomationProperties.Name="皮肤与披风">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/shirt" IconBrush="{DynamicResource ColorBrush2}" Width="18" Height="18" Margin="0,0,10,0" />
+                <svg:SvgIcon DockPanel.Dock="Right" Icon="lucide/chevron-down" Width="15" Height="15" IconBrush="{DynamicResource ColorBrushGray3}" />
+                <TextBlock VerticalAlignment="Center" Text="皮肤与披风" FontSize="14" />
+            </DockPanel>
+            <Button.ContextMenu>
+                <ContextMenu Placement="Bottom">
+                        <local:MyMenuItem Click="Skin_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.ChangeSkin}" />
+                        <local:MyMenuItem Click="BtnSkinSave_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.SaveSkin}" />
+                        <local:MyMenuItem Click="BtnSkinRefresh_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.RefreshSkin}" />
+                        <local:MyMenuItem Click="BtnSkinCape_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.ChangeCape}" />
+                    </ContextMenu>
+            </Button.ContextMenu>
+        </Button>
+        <Button x:Name="BtnEdit" Style="{StaticResource AccountAction}" AutomationProperties.Name="编辑账号">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/pencil" IconBrush="{DynamicResource ColorBrush2}" Width="18" Height="18" Margin="0,0,10,0" />
+                <svg:SvgIcon DockPanel.Dock="Right" Icon="lucide/chevron-down" Width="15" Height="15" IconBrush="{DynamicResource ColorBrushGray3}" />
+                <TextBlock VerticalAlignment="Center" Text="编辑账号" FontSize="14" />
+            </DockPanel>
+            <Button.ContextMenu>
+                <ContextMenu Placement="Bottom">
+                        <local:MyMenuItem Click="BtnEditPassword_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.EditPassword}" />
+                        <local:MyMenuItem Click="BtnEditName_Click"
+                                          Header="{DynamicResource Launch.Account.ProfileSkin.EditUsername}" />
+                    </ContextMenu>
+            </Button.ContextMenu>
+        </Button>
+        <Button x:Name="BtnSelect" Style="{StaticResource AccountAction}" AutomationProperties.Name="切换账号">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/arrow-right-left" IconBrush="{DynamicResource ColorBrush2}" Width="18" Height="18" Margin="0,0,10,0" />
+                <svg:SvgIcon DockPanel.Dock="Right" Icon="lucide/chevron-right" Width="15" Height="15" IconBrush="{DynamicResource ColorBrushGray3}" />
+                <TextBlock VerticalAlignment="Center" Text="切换账号" FontSize="14" />
+            </DockPanel>
+        </Button>
+    </StackPanel>
 </Grid>

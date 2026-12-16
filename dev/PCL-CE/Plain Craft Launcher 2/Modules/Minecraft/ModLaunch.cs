@@ -2771,8 +2771,10 @@ public static class ModLaunch
         // 启动计数
         States.System.LaunchCount += 1;
 
-        States.Instance.LaunchCount[ModInstanceList.McMcInstanceSelected.PathInstance] =
-            States.Instance.LaunchCount[ModInstanceList.McMcInstanceSelected.PathInstance] + 1;
+        var playedPath = ModInstanceList.McMcInstanceSelected.PathInstance;
+        States.Instance.LaunchCount[playedPath] += 1;
+        States.Instance.LastPlayed[playedPath] = DateTime.UtcNow.ToString("O");
+        ModBase.RunInUi(() => ModMain.frmLaunchRight?.RefreshHome());
     }
 
     /// <summary>

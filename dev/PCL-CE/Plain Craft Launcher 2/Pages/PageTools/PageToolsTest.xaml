@@ -7,51 +7,55 @@
                    PanScroll="{Binding ElementName=PanBack}">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
-            <local:MyCard Margin="0,15" Title="{DynamicResource Tools.Test.Title}">
-                <WrapPanel Margin="25,40,21,5" ItemHeight="50">
-                    <local:MyButton x:Name="BtnClear" MinWidth="120" Text="{DynamicResource Tools.Test.Clean.Title}"
-                                    ToolTip="{DynamicResource Tools.Test.Clean.ToolTip}" Margin="0,0,15,15"
-                                    Click="BtnClear_Click" />
-                    <local:MyButton MinWidth="100" Text="{DynamicResource Tools.Test.Luck.Title}" Margin="0,0,15,15"
-                                    Click="BtnLuck_Click" />
+            <DockPanel Margin="0,10,0,14">
+                <TextBlock Text="{DynamicResource Tools.Test.Title}" FontSize="21" FontWeight="SemiBold"
+                           VerticalAlignment="Center" DockPanel.Dock="Left" Margin="0,0,25,0" />
+                <DockPanel x:Name="CurrentInstance" Visibility="Collapsed" HorizontalAlignment="Right">
+                    <Border x:Name="CurrentArtwork" DockPanel.Dock="Right" Width="78" Height="36" CornerRadius="6"
+                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    <StackPanel VerticalAlignment="Center" Margin="8,0,10,0" MaxWidth="350">
+                        <TextBlock x:Name="InstanceName" FontWeight="SemiBold" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="InstanceInfo" Foreground="{DynamicResource ColorBrushGray3}" FontSize="12"
+                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextAlignment="Right" />
+                    </StackPanel>
+                </DockPanel>
+            </DockPanel>
+            <local:MyCard Margin="0,0,0,15">
+                <UniformGrid Columns="3" Margin="12,9">
+                    <local:MyListItem Type="Clickable" Height="47" Title="{DynamicResource Tools.Test.ServerQuery.Title}"
+                                      SvgIcon="lucide/globe" Click="OpenServerQuery" />
+                    <local:MyListItem Type="Clickable" Height="47" Title="{DynamicResource Tools.Test.Avatar.Title}"
+                                      SvgIcon="lucide/user" Click="OpenAvatar" />
+                    <local:MyListItem Type="Clickable" Height="47" Title="{DynamicResource Tools.Test.Shortcut.Title}"
+                                      SvgIcon="lucide/external-link" ToolTip="{DynamicResource Tools.Test.Shortcut.ToolTip}"
+                                      Click="BtnCreateShortcut_Click" />
+                    <local:MyListItem Type="Clickable" Height="47" Title="{DynamicResource Tools.Test.LaunchCount.Title}"
+                                      SvgIcon="lucide/gauge" Click="BtnLaunchCount_Click" />
+                    <local:MyListItem Type="Clickable" Height="47" x:Name="BtnClear" Title="{DynamicResource Tools.Test.Clean.Title}"
+                                      SvgIcon="lucide/trash-2" ToolTip="{DynamicResource Tools.Test.Clean.ToolTip}" Click="BtnClear_Click" />
+                    <local:MyListItem Type="Clickable" Height="47" Title="{DynamicResource Tools.Test.Luck.Title}"
+                                      SvgIcon="lucide/sparkles" Click="BtnLuck_Click" />
                     <local:MyButton MinWidth="100" Text="{DynamicResource Tools.Test.Crash.Title}"
                                     ToolTip="{DynamicResource Tools.Test.Crash.ManualCrash}" ColorType="Red"
-                                    Margin="0,0,15,15" Click="BtnCrash_Click"
-                                    Visibility="Collapsed" x:Name="BtnCrash" />
-                    <local:MyButton MinWidth="120" Text="{DynamicResource Tools.Test.Shortcut.Title}"
-                                    ToolTip="{DynamicResource Tools.Test.Shortcut.ToolTip}" Margin="0,0,15,15"
-                                    Click="BtnCreateShortcut_Click" />
-                    <local:MyButton MinWidth="120" Text="{DynamicResource Tools.Test.LaunchCount.Title}"
-                                    Margin="0,0,15,15" Click="BtnLaunchCount_Click" />
-                </WrapPanel>
+                                    Margin="0,0,15,15" Click="BtnCrash_Click" Visibility="Collapsed" x:Name="BtnCrash" />
+                </UniformGrid>
             </local:MyCard>
             <local:MyCard x:Name="CardSkin" Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Skin.Title}">
-                <StackPanel Margin="25,40,25,15">
-                    <Grid x:Name="PanSkinID" Margin="0,14,0,2">
+                    <Grid x:Name="PanSkinID" Margin="20,40,20,18">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource Tools.Test.Skin.PlayerName}" Margin="0,0,25,0" />
-                        <local:MyTextBox x:Name="TextSkinID" Grid.Column="1" MaxLength="50" />
-                        <Grid Height="35" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            </Grid.ColumnDefinitions>
-                            <local:MyButton x:Name="BtnSkinSave" Text="{DynamicResource Tools.Test.Skin.Save}"
-                                            MinWidth="140" Padding="13,0"
-                                            Margin="0,0,20,0" Grid.Row="1" Click="BtnSkinSave_Click" />
-                        </Grid>
+                        <local:MyTextBox x:Name="TextSkinID" Grid.Column="1" MaxLength="50" Height="34"
+                                         AutomationProperties.Name="{DynamicResource Tools.Test.Skin.PlayerName}" />
+                        <local:MyButton x:Name="BtnSkinSave" Grid.Column="2" Text="{DynamicResource Tools.Test.Skin.Save}"
+                                        Height="34" MinWidth="114" Padding="13,0" Margin="12,0,0,0" Click="BtnSkinSave_Click" />
                     </Grid>
-                </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.ServerQuery.Title}">
+            <local:MyCard x:Name="ServerCard" Margin="0,0,0,15" Title="{DynamicResource Tools.Test.ServerQuery.Title}">
                 <local:MinecraftServerQuery Margin="15,40,15,15" />
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Achievement.Title}" CanSwap="True"
@@ -122,7 +126,7 @@
                     <Image x:Name="AchievementImage" Width="320" Height="64" Stretch="Uniform" Visibility="Collapsed" />
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Avatar.Title}" CanSwap="True"
+            <local:MyCard x:Name="AvatarCard" Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Avatar.Title}" CanSwap="True"
                           IsSwapped="True">
                 <StackPanel Orientation="Vertical" Margin="25,40,25,20">
                     <Grid Margin="0,0,0,10">

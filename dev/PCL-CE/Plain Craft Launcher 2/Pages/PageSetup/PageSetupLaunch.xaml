@@ -9,7 +9,13 @@
     mc:Ignorable="d" x:Class="PCL.PageSetupLaunch"
     PanScroll="{Binding ElementName=PanBack, Mode=OneWay}">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
-        <StackPanel x:Name="PanMain" Margin="25,25,25,10">
+        <StackPanel x:Name="PanMain" Margin="25,22,25,10">
+            <DockPanel Margin="0,0,0,15">
+                <local:MyButton DockPanel.Dock="Right" Text="{DynamicResource Setup.Launch.Memory.Title}"
+                                MinWidth="108" Padding="12,0" Height="32" Click="JumpToMemory" />
+                <TextBlock Text="{DynamicResource Setup.Left.Item.Launch}" FontSize="21" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </DockPanel>
             <local:MyCard x:Name="CardArgument" Margin="0,0,0,15" Title="{DynamicResource Setup.Launch.Options.Title}">
                 <StackPanel Margin="25,40,25,15">
                     <Grid>
@@ -163,7 +169,7 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Setup.Launch.Memory.Title}">
+            <local:MyCard x:Name="CardMemory" Margin="0,0,0,15" Title="{DynamicResource Setup.Launch.Memory.Title}">
                 <StackPanel Margin="25,40,25,15">
                     <local:MyHint x:Name="LabRamWarn" Visibility="Visible"
                                   Text="{DynamicResource Setup.Launch.Memory.Warning.Java32Bit}" Theme="Yellow" Margin="0,0,0,12" />

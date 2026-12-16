@@ -20,6 +20,9 @@ public partial class PageSetupLaunch
         InitializeComponent();
     }
 
+    private void JumpToMemory(object sender, MouseButtonEventArgs e) =>
+        PanBack.ScrollToVerticalOffset(CardMemory.TranslatePoint(new Point(), PanMain).Y + PanMain.Margin.Top - 12);
+
     private void PageSetupLaunch_Loaded(object sender, RoutedEventArgs e)
     {
         // 重复加载部分

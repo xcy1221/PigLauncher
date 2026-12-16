@@ -4,6 +4,7 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:PCL"
+      xmlns:svg="clr-namespace:PCL.Core.UI.Controls.SvgIcon;assembly=PCL.Core"
       DataContext="{Binding RelativeSource={RelativeSource Self}}"
       mc:Ignorable="d"
       d:DesignHeight="450" d:DesignWidth="800">
@@ -18,14 +19,75 @@
         <RowDefinition Height="20" />
     </Grid.RowDefinitions>
 
-    <local:MyHint x:Name="HintSelect" Margin="0,10,0,0" Theme="Blue" Text="{DynamicResource Launch.Account.Profile.SelectHint}" Grid.Row="0" CanClose="True"
+    <Border Name="SelectNotice" Grid.Row="0">
+    <local:MyHint x:Name="HintSelect" Margin="0,10,0,0" Theme="Blue" Text="{DynamicResource Launch.Account.Profile.SelectHint}" CanClose="True"
                    RelativeSetup="HintProfileSelect" />
-    <local:MyHint x:Name="HintCreate" Margin="0,10,0,0" Theme="Blue" Text="{DynamicResource Launch.Account.Profile.CreateAndSelectHint}" Grid.Row="0"
-                   Visibility="Collapsed" />
+    </Border>
+    <StackPanel Grid.Row="3" Grid.RowSpan="4" Name="FirstLogin" Visibility="Collapsed">
+        <StackPanel.Resources>
+            <Style TargetType="Button" x:Key="LoginOption">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+                <Setter Property="Height" Value="63" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Frame" CornerRadius="11" Background="{DynamicResource ColorBrushWhite}"
+                                    BorderBrush="{DynamicResource ColorBrushGray6}" BorderThickness="1" Padding="13,0">
+                                <DockPanel>
+                                    <svg:SvgIcon DockPanel.Dock="Right" Icon="lucide/chevron-right" Width="15" Height="15" IconBrush="{DynamicResource ColorBrushGray3}" />
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ColorBrush7}" />
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ColorBrush4}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ColorBrush6}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </StackPanel.Resources>
+        <Button Name="NewMs" Style="{StaticResource LoginOption}" Click="LoginOption_Click" AutomationProperties.Name="Microsoft 账号">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/shield-check" Width="21" Height="21" Margin="0,0,12,0" IconBrush="{DynamicResource ColorBrush3}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Microsoft 账号" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource ColorBrushGray1}" />
+                    <TextBlock Text="使用正版 Minecraft 账号登录" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource ColorBrushGray2}" />
+                </StackPanel>
+            </DockPanel>
+        </Button>
+        <Button Name="NewAuth" Style="{StaticResource LoginOption}" Click="LoginOption_Click" AutomationProperties.Name="第三方验证">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/network" Width="21" Height="21" Margin="0,0,12,0" IconBrush="{DynamicResource ColorBrush3}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="第三方验证" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource ColorBrushGray1}" />
+                    <TextBlock Text="通过服务器提供的验证地址登录" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource ColorBrushGray2}" />
+                </StackPanel>
+            </DockPanel>
+        </Button>
+        <Button Name="NewOffline" Style="{StaticResource LoginOption}" Click="LoginOption_Click" AutomationProperties.Name="离线档案">
+            <DockPanel>
+                <svg:SvgIcon Icon="lucide/link-2-off" Width="21" Height="21" Margin="0,0,12,0" IconBrush="{DynamicResource ColorBrush3}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="离线档案" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource ColorBrushGray1}" />
+                    <TextBlock Text="使用玩家名，在本地游玩" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource ColorBrushGray2}" />
+                </StackPanel>
+            </DockPanel>
+        </Button>
+    </StackPanel>
     <local:MyHint x:Name="HintMicrosoft" Margin="0,10,0,0" Theme="Yellow" Text="{DynamicResource Launch.Account.Profile.RequireMicrosoftHint}" Grid.Row="1"
                    Visibility="Collapsed" />
 
-    <local:MyScrollViewer Grid.Row="3" MaxHeight="300" Margin="10,0,10,0">
+    <local:MyScrollViewer x:Name="SavedAccounts" Grid.Row="3" MaxHeight="300" Margin="10,0,10,0">
         <!-- 世界需要 MVVM -->
         <ItemsControl ItemsSource="{Binding ProfileCollection}">
             <ItemsControl.ItemTemplate>
@@ -39,16 +101,22 @@
         </ItemsControl>
     </local:MyScrollViewer>
 
-    <local:MyCard Grid.Row="5" HorizontalAlignment="Center" x:Name="PanButtons" Opacity="10"
-                  CornerRadius="5" Margin="0,0,4,0">
-        <StackPanel Orientation="Horizontal" Margin="10,3,0,3">
-            <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnNew"
-                                 Click="BtnNew_Click"
-                                 ToolTip="{DynamicResource Launch.Account.Profile.Create}" ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
-                                ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
-                                LogoScale="1.08"
-                                SvgIcon="lucide/user-plus" />
-        </StackPanel>
-    </local:MyCard>
+    <Button Grid.Row="5" HorizontalAlignment="Stretch" Height="39" Margin="0,3,0,0" x:Name="BtnNew"
+            Click="BtnNew_Click"
+            Cursor="Hand" Foreground="White" Background="{DynamicResource ColorBrush3}">
+        <TextBlock Text="{DynamicResource Launch.Account.Profile.Create}" Foreground="White" FontSize="14" FontWeight="SemiBold" />
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <Border Background="{TemplateBinding Background}" CornerRadius="10">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ColorBrush2}" />
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Button.Template>
+    </Button>
 
 </Grid>

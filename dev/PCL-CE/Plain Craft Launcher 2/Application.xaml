@@ -11,7 +11,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Resources/Markdown.xaml" />
+                <ResourceDictionary Source="/Plain Craft Launcher 2;component/Resources/Markdown.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <sys:Double x:Key="BlurRadius">0.0</sys:Double>
             <sys:Double x:Key="BlurSamplingRate">0.7</sys:Double>
@@ -331,7 +331,7 @@
                 <Setter Property="Stylus.IsFlicksEnabled" Value="False" />
                 <Setter Property="UndoLimit" Value="15" />
                 <Setter Property="MaxLength" Value="1000" />
-                <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushBg0}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushGray5}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="local:MyTextBox">
@@ -374,7 +374,7 @@
                 <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushBg0}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushGray5}" />
                 <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -430,7 +430,7 @@
             <Style TargetType="local:MyComboBox">
                 <Setter Property="OverridesDefaultStyle" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
-                <Setter Property="Foreground" Value="{DynamicResource ColorBrushBg0}" />
+                <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray5}" />
                 <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                 <Setter Property="FontSize" Value="13" />

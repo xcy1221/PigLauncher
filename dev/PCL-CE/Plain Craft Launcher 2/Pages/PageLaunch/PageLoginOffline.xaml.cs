@@ -17,6 +17,23 @@ public partial class PageLoginOffline
         RadioUuidStandard.Check += RadioUuid_Checked;
         RadioUuidLegacy.Check += RadioUuid_Checked;
         BtnLogin.Click += BtnLogin_Click;
+        Loaded += (_, _) =>
+        {
+            TextName.Focus();
+            TextName.SelectAll();
+        };
+        TextName.KeyDown += SubmitOnEnter;
+        TextUuid.KeyDown += SubmitOnEnter;
+    }
+
+    private void SubmitOnEnter(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || e.IsRepeat) return;
+        e.Handled = true;
+        if (RadioUuidCustom.Checked && sender == TextName && TextUuid.Text.Length == 0)
+            TextUuid.Focus();
+        else
+            BtnLogin_Click(sender, e);
     }
 
     private void BtnBack_Click(object sender, EventArgs e)

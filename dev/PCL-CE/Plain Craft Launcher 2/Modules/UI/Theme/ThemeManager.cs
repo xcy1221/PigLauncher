@@ -54,12 +54,15 @@ public static class ThemeManager
             var hue2 = hue + 15;
             var tone = ThemeService.CurrentTone;
             var darkLight = IsDarkMode ? 0.2d : 1d;
+            var pink = ThemeService.CurrentTheme == ColorTheme.PigPink;
+            var edgeLight = pink ? .966d : .84d;
+            var edgeChroma = pink ? .009d : tone.C5;
             brush.GradientStops.Add(new GradientStop
-                { Offset = -0.1d, Color = LabColor.FromLch(0.84d * darkLight, tone.C5, hue1) });
+                { Offset = -0.1d, Color = LabColor.FromLch(edgeLight * darkLight, edgeChroma, hue1) });
             brush.GradientStops.Add(new GradientStop
-                { Offset = 0.4d, Color = LabColor.FromLch(0.96d * darkLight, tone.C7, hue) });
+                { Offset = 0.4d, Color = LabColor.FromLch((pink ? .982d : .96d) * darkLight, pink ? .004d : tone.C7, hue) });
             brush.GradientStops.Add(new GradientStop
-                { Offset = 1.1d, Color = LabColor.FromLch(0.84d * darkLight, tone.C5, hue2) });
+                { Offset = 1.1d, Color = LabColor.FromLch(edgeLight * darkLight, edgeChroma, hue2) });
             ModMain.frmMain.PanForm.Background = brush;
         }
         else

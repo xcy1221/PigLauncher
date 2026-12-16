@@ -329,7 +329,7 @@ public class MyTextBox : TextBox
                     }
                     else // 未选中
                     {
-                        foreColorName = "ColorBrushBg0";
+                        foreColorName = "ColorBrushGray5";
                         backColorName = "ColorBrushHalfWhite";
                         animationTime = 100;
                     }

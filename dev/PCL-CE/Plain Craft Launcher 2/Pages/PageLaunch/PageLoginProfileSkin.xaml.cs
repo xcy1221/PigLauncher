@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Input;
 using PCL.Core.App.Localization;
 using PCL.Core.Minecraft.Profile;
 using PCL.Core.Minecraft.Profile.Models;
@@ -12,9 +11,6 @@ public partial class PageLoginProfileSkin
     {
         InitializeComponent();
         Loaded += (_, _) => Reload();
-        // Handles
-        PanData.MouseEnter += ShowPanel;
-        PanData.MouseLeave += HidePanel;
         BtnSkin.Click += BtnSkin_Click;
         BtnEdit.Click += BtnEdit_Click;
         BtnSelect.Click += ChangeProfile;
@@ -49,40 +45,23 @@ public partial class PageLoginProfileSkin
 
         Skin.loader.Start(isForceRestart: true);
         TextName.Text = profile.UserName;
+        ModMain.frmMain.RefreshAccount();
         TextType.Text = ProfileUi.GetProfileInfo(profile);
     }
 
     #region 控制与编辑
 
-    // 显示 / 隐藏控制
-    private void ShowPanel(object sender, MouseEventArgs e)
-    {
-        ModAnimation.AniStart(ModAnimation.AaOpacity(PanButtons, 1d - PanButtons.Opacity, 120),
-            "PageLoginProfileSkin Button");
-    }
-
-    private void HidePanel(object sender, EventArgs e)
-    {
-        if (BtnEdit.ContextMenu.IsOpen || BtnSkin.ContextMenu.IsOpen || PanData.IsMouseOver)
-            return;
-        ModAnimation.AniStart(ModAnimation.AaOpacity(PanButtons, -PanButtons.Opacity, 120),
-            "PageLoginProfileSkin Button");
-    }
-
-    private void MenuAccountOptions_Closed(object sender, RoutedEventArgs e)
-    {
-        HidePanel(sender, e);
-    }
-
     // 皮肤与披风子菜单
     private void BtnSkin_Click(object sender, EventArgs e)
     {
+        BtnSkin.ContextMenu.PlacementTarget = BtnSkin;
         BtnSkin.ContextMenu.IsOpen = true;
     }
 
     // 账号信息子菜单
     private void BtnEdit_Click(object sender, EventArgs e)
     {
+        BtnEdit.ContextMenu.PlacementTarget = BtnEdit;
         BtnEdit.ContextMenu.IsOpen = true;
     }
 
@@ -117,11 +96,7 @@ public partial class PageLoginProfileSkin
     private void ChangeProfile(object sender, EventArgs e)
     {
         ProfileService.Select(null);
-        ModBase.RunInUi(() =>
-        {
-            ModMain.frmLaunchLeft.RefreshPage(true);
-            ModMain.frmLaunchLeft.BtnLaunch.IsEnabled = false;
-        });
+        ModBase.RunInUi(() => ModMain.frmLaunchLeft.RefreshPage(true));
     }
 
     // 修改皮肤

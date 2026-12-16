@@ -27,9 +27,6 @@ public partial class PageSpeedLeft
         // 进入时就刷新一次显示
         Watcher();
 
-        // 如果在页面切换动画的 “上一页消失” 部分已经完成了下载，就直接尝试返回
-        TryReturnToHome();
-
         if (isLoad)
             return;
         isLoad = true;
@@ -57,23 +54,11 @@ public partial class PageSpeedLeft
         {
             #region 更新左边栏
 
-            if (!ModLoader.loaderTaskbar.Any())
+            var tasks = ModLoader.loaderTaskbar.Where(task => task.show).ToList();
+            Visibility = tasks.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (tasks.Count > 0)
             {
-                // 无任务
-                LabProgress.Text = Lang.Number(1d, "P0");
-                LabSpeed.Text = ModBase.GetString(0) + "/s";
-                LabFile.Text = Lang.Number(0, "N0");
-                LabThread.Text = Lang.Number(0, "N0") + " / " + Lang.Number(ModNet.NetTaskConnectionLimit, "N0");
-            }
-            else
-            {
-                // 有任务，输出基本信息
-                var tasks = ModLoader.loaderTaskbar.Where(l => l.show).ToList(); // 筛选掉启动 MC 的任务（#6270）
-                var rawPercent = tasks.Any()
-                    ? ModBase.MathClamp(
-                        tasks.Average(l => l.Progress),
-                        0, 1)
-                    : 1d;
+                var rawPercent = ModBase.MathClamp(tasks.Average(l => l.Progress), 0, 1);
                 var predictText = Lang.Number(rawPercent, "P2");
                 LabProgress.Text = rawPercent > 0.999999d ? Lang.Number(1d, "P0") : predictText;
                 LabSpeed.Text = ModBase.GetString(ModNet.NetManager.Speed) + "/s";
@@ -100,6 +85,7 @@ public partial class PageSpeedLeft
         {
             foreach (var Loader in ModLoader.loaderTaskbar.ToList())
                 TaskRefresh(Loader);
+            ModMain.frmSpeedRight.RefreshEmptyState();
         }
         catch (Exception ex)
         {
@@ -127,6 +113,11 @@ public partial class PageSpeedLeft
                 if (ModBase.Val(card.Tag) == newValue)
                     return;
                 card.Tag = newValue;
+                if (card.Children.OfType<ProgressBar>().FirstOrDefault() is { } progress)
+                {
+                    progress.Value = loader.Progress;
+                    progress.Visibility = loader.State == ModBase.LoadState.Failed ? Visibility.Collapsed : Visibility.Visible;
+                }
                 if (card.Children.Count <= 3)
                 {
                     ModBase.Log("[Watcher] 元素不足的卡片：" + loader.name, ModBase.LogLevel.Debug);
@@ -274,7 +265,7 @@ public partial class PageSpeedLeft
                     var cardXAML = $@"
                         <local:MyCard xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" xmlns:local=""clr-namespace:PCL;assembly=Plain Craft Launcher 2""
                             Tag=""{loader.Progress + (double)loader.State}"" Title=""{ModBase.EscapeXML(loader.name)}"" Margin=""0,0,0,15"">
-                            <Grid Margin=""14,40,15,10"">
+                            <Grid Margin=""14,55,15,10"">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width=""50""/>
                                     <ColumnDefinition/>
@@ -333,12 +324,21 @@ public partial class PageSpeedLeft
                     }
 
                     ModMain.frmSpeedRight.PanMain.Children.Insert(0, card);
+                    // 原任务表格需保留在 Children[3]，进度条附加在表格之后。
+                    var progress = new ProgressBar
+                    {
+                        Style = (Style)ModMain.frmSpeedRight.FindResource("TaskProgress"),
+                        Value = loader.Progress,
+                        Visibility = loader.State == ModBase.LoadState.Failed ? Visibility.Collapsed : Visibility.Visible
+                    };
+                    System.Windows.Automation.AutomationProperties.SetName(progress, loader.name);
+                    card.Children.Add(progress);
                     rightCards.Add(loader.name, card);
                     ModBase.Log($"[Watcher] 新建任务管理卡片：{loader.name}");
                     // 添加取消按钮
                     var cancel = new MyIconButton
                     {
-                        Name = "BtnCancel",
+                        Name = "BtnCancel", ToolTip = Lang.Text("Common.Action.Cancel"),
                         SvgIcon = "lucide/x", Height = 25d, Width = 25d,
                         Margin = new Thickness(0d, 10d, 10d, 0d), LogoScale = 1.1d,
                         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top

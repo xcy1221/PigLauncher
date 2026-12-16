@@ -6,16 +6,59 @@
     mc:Ignorable="d" x:Class="PCL.PageInstanceOverall"
     PanScroll="{Binding ElementName=PanBack}" Grid.IsSharedSizeScope="True">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
-        <StackPanel x:Name="PanMain" Margin="25,10">
-            <local:MyCard Margin="0,15" Title="">
-                <Grid Margin="10,7" Name="PanDisplayItem" />
+        <StackPanel x:Name="PanMain" Margin="22,18,22,10">
+            <Grid Margin="0,0,0,14">
+                <TextBlock Text="实例管理" VerticalAlignment="Center"
+                           FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                <local:MyButton x:Name="BtnLaunchInstance" Text="{DynamicResource Launch.Home.Button.Launch}"
+                                HorizontalAlignment="Right" Height="34" Padding="16,0" ColorType="Highlight"
+                                Click="BtnLaunchInstance_Click" />
+            </Grid>
+            <local:MyCard Margin="0,0,0,14" Title="" CornerRadius="12" HasMouseAnimation="False">
+                <Grid MinHeight="108">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4*" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="5*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="3" CornerRadius="12" Background="{DynamicResource ColorBrush8}" />
+                    <Border Grid.Column="1" Grid.ColumnSpan="2" CornerRadius="0,12,12,0" MaxWidth="302" HorizontalAlignment="Right"
+                            Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+                            RenderOptions.BitmapScalingMode="NearestNeighbor" x:Name="InstanceArtwork">
+                        <Border.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="Transparent" Offset="0" />
+                                <GradientStop Color="White" Offset=".57" />
+                            </LinearGradientBrush>
+                        </Border.OpacityMask>
+                    </Border>
+                    <StackPanel Grid.ColumnSpan="2" Margin="20,16,0,16" VerticalAlignment="Center">
+                        <DockPanel LastChildFill="True">
+                            <Image x:Name="InstanceCustomLogo" Width="28" Height="28" Margin="0,0,9,0" />
+                            <TextBlock x:Name="InstanceTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                        </DockPanel>
+                        <TextBlock x:Name="InstanceMeta" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"
+                                   Foreground="{DynamicResource ColorBrush1}" Opacity=".8" FontSize="13" />
+                        <TextBlock x:Name="InstanceNote" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource ColorBrush1}" Opacity=".78" FontSize="12" />
+                    </StackPanel>
+                </Grid>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Instance.Overall.Info.Title}">
+            <local:MyCard x:Name="PanIncomplete" Visibility="Collapsed" Margin="0,0,0,14" CornerRadius="12">
+                <DockPanel Margin="18,14">
+                    <local:MyButton DockPanel.Dock="Right" Text="定位清单" Padding="12,0"
+                                    Margin="12,0,0,0" Height="32" Click="BtnInstallReport_Click" />
+                    <TextBlock Foreground="{DynamicResource ColorBrushRedDark}" TextWrapping="Wrap"
+                               VerticalAlignment="Center" Text="安装未完成，已保留下载内容。请按清单补齐文件后再启动。" />
+                </DockPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,14" CornerRadius="12" Title="{DynamicResource Instance.Overall.Info.Title}">
                 <StackPanel x:Name="PanInfo" Margin="15,40,25,5">
                     <local:MyLoading x:Name="LabInfoLoading" Text="{DynamicResource Instance.Overall.Info.Loading}" Margin="0,0,0,10" />
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Instance.Overall.Personalization.Title}" x:Name="PanDisplay">
+            <local:MyCard Margin="0,0,0,14" CornerRadius="12" Title="{DynamicResource Instance.Overall.Personalization.Title}" x:Name="PanDisplay">
                 <StackPanel Margin="25,40,25,15">
                     <Grid x:Name="PanDisplayIcon" HorizontalAlignment="Stretch">
                         <Grid.ColumnDefinitions>
@@ -67,42 +110,27 @@
                             <local:MyComboBoxItem Content="{DynamicResource Instance.Overall.Category.AprilFools}" />
                         </local:MyComboBox>
                     </Grid>
-                    <Grid Margin="0,15,0,7" Height="35">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                        </Grid.ColumnDefinitions>
+                    <UniformGrid Margin="0,15,-10,7" Columns="3">
                         <local:MyButton x:Name="BtnDisplayRename" Text="{DynamicResource Instance.Overall.Rename}"
-                                        MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" />
+                                        Height="35" Margin="0,0,10,0" />
                         <local:MyButton x:Name="BtnDisplayDesc" Text="{DynamicResource Instance.Overall.EditDescription}"
-                                        MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" Grid.Column="1" />
+                                        Height="35" Margin="0,0,10,0" />
                         <local:MyButton x:Name="BtnDisplayStar" Text="{DynamicResource Instance.Overall.Favorite}"
-                                        MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" Grid.Column="2" />
-                    </Grid>
+                                        Height="35" Margin="0,0,10,0" />
+                    </UniformGrid>
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Instance.Overall.Shortcuts.Title}" x:Name="PanFolder">
-                <StackPanel Margin="25,40,25,15">
-                    <Grid Margin="0,2,0,7" Height="35">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                        </Grid.ColumnDefinitions>
-                        <local:MyButton x:Name="BtnFolderVersion" Text="{DynamicResource Instance.Overall.Shortcuts.InstanceFolder}" MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" />
-                        <local:MyButton x:Name="BtnFolderSaves" Text="{DynamicResource Instance.Overall.Shortcuts.SavesFolder}" MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" Grid.Column="1" />
-                        <local:MyButton x:Name="BtnFolderMods" Text="{DynamicResource Instance.Overall.Shortcuts.ModsFolder}" MinWidth="140" Padding="13,0"
-                                        Margin="0,0,20,0" Grid.Column="2" />
-                    </Grid>
-                </StackPanel>
+            <local:MyCard Margin="0,0,0,14" CornerRadius="12" Title="{DynamicResource Instance.Overall.Shortcuts.Title}" x:Name="PanFolder">
+                <UniformGrid Margin="25,42,15,22" Columns="3">
+                    <local:MyButton x:Name="BtnFolderVersion" Text="{DynamicResource Instance.Overall.Shortcuts.InstanceFolder}"
+                                    Height="35" Margin="0,0,10,0" />
+                    <local:MyButton x:Name="BtnFolderSaves" Text="{DynamicResource Instance.Overall.Shortcuts.SavesFolder}"
+                                    Height="35" Margin="0,0,10,0" />
+                    <local:MyButton x:Name="BtnFolderMods" Text="{DynamicResource Instance.Overall.Shortcuts.ModsFolder}"
+                                    Height="35" Margin="0,0,10,0" />
+                </UniformGrid>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Instance.Overall.Manage.Title}" x:Name="PanManage">
+            <local:MyCard Margin="0,0,0,14" CornerRadius="12" Title="{DynamicResource Instance.Overall.Manage.Title}" x:Name="PanManage">
                 <StackPanel Margin="25,40,25,15">
                     <WrapPanel Margin="0,-5,-20,7">
                         <local:MyButton x:Name="BtnManageScript" Text="{DynamicResource Instance.Overall.Manage.ExportLaunchScript}" MinWidth="140" Padding="13,0"

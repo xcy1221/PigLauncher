@@ -41,6 +41,7 @@ public partial class PageLaunchLeft
     private bool isLoad;
 
     private bool isLoadFinished;
+    internal bool IsHomeLoading => !isLoadFinished || btnLaunchState == 0;
 
     // 尺寸改变动画
     private bool isWidthAnimating;
@@ -160,25 +161,37 @@ public partial class PageLaunchLeft
             // 确认 Minecraft 版本实例
             var selection = States.Game.SelectedInstance;
             var instance = selection == "" ? null : new McInstance(selection);
-            if (instance is null || !instance.PathInstance.StartsWithF(ModFolder.mcFolderSelected) ||
-                !instance.Check())
+            // 首页需要已解析的版本和最近游玩列表。复用实例列表缓存，避免仅 Check 将加载器显示成原版。
+            var valid = instance is not null && instance.PathInstance.StartsWithF(ModFolder.mcFolderSelected) &&
+                        instance.Check();
+            if (ModInstanceList.mcInstanceListLoader.State != ModBase.LoadState.Finished)
+                ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
+                    ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\", true);
+            var available = ModInstanceList.mcInstanceList.Values.SelectMany(group => group)
+                .Where(item => item.state != McInstanceState.Error);
+            if (valid)
+            {
+                var saved = available.FirstOrDefault(item =>
+                    string.Equals(item.PathInstance, instance!.PathInstance, StringComparison.OrdinalIgnoreCase));
+                if (saved is not null)
+                    instance = saved;
+                else
+                    instance!.Load();
+                States.Game.SelectedInstance = selection;
+            }
+            else
             {
                 // 无效的实例
                 ModBase.Log("[Launch] 当前选择的 Minecraft 实例无效：" + (instance is null ? "null" : instance.PathInstance),
                     instance is null ? ModBase.LogLevel.Normal : ModBase.LogLevel.Debug);
-                if (ModInstanceList.mcInstanceListLoader.State != ModBase.LoadState.Finished)
-                    ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
-                        ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\", true);
-                if (ModInstanceList.mcInstanceList.Count == 0 ||
-                    ModInstanceList.mcInstanceList.First().Value[0].Logo.Contains("RedstoneBlock"))
+                instance = available.FirstOrDefault(item => item.displayType != McInstanceCardType.Hidden);
+                if (instance is null)
                 {
-                    instance = null;
                     States.Game.SelectedInstance = "";
                     ModBase.Log("[Launch] 无可用 Minecraft 实例");
                 }
                 else
                 {
-                    instance = ModInstanceList.mcInstanceList.First().Value[0];
                     States.Game.SelectedInstance = instance.Name;
                     ModBase.Log("[Launch] 自动选择 Minecraft 实例：" + instance.PathInstance);
                 }
@@ -341,6 +354,7 @@ public partial class PageLaunchLeft
                 ? Visibility.Collapsed
                 : Visibility.Visible;
         if (currentState == 3) ModMain.frmLaunchLeft.BtnMore.Visibility = ModMain.frmLaunchLeft.BtnInstance.Visibility;
+        ModMain.frmLaunchRight?.RefreshHome();
     }
 
     // 取消按钮
@@ -561,6 +575,7 @@ public partial class PageLaunchLeft
     /// </summary>
     public void PageChangeToLaunching()
     {
+        ModMain.frmMain.ShowLaunchProgress(true);
         // 修改验证方式
         switch (ProfileService.Current?.ProfileType)
         {
@@ -630,6 +645,7 @@ public partial class PageLaunchLeft
     /// </summary>
     public void PageChangeToLogin()
     {
+        ModMain.frmMain.ShowLaunchProgress(false);
         if (PageGet(pageCurrent) is ILoginPage loginPage) loginPage.Reload();
         PanInput.IsHitTestVisible = false;
         PanLaunching.IsHitTestVisible = false;
@@ -667,6 +683,16 @@ public partial class PageLaunchLeft
     ///     当前页面的种类。
     /// </summary>
     private PageType pageCurrent = PageType.None;
+
+    internal string AccountHeading => pageCurrent switch
+    {
+        PageType.Ms => "Microsoft 账号",
+        PageType.Auth => "第三方验证",
+        PageType.Offline => "新建离线档案",
+        PageType.Profile when !ProfileService.Profiles.Any() => "添加账号",
+        PageType.Profile => "选择账号",
+        _ => "账号与皮肤"
+    };
 
     private object PageGet(PageType type)
     {
@@ -807,10 +833,28 @@ public partial class PageLaunchLeft
                 BtnLaunch.IsEnabled = false;
         }
 
-        // 刷新页面
-        if (pageCurrent == type)
-            return;
-        PageChange(type, anim);
+        if (pageCurrent != type) PageChange(type, anim);
+        else if (type == PageType.Auth && ModMain.frmLoginAuth.IsLoaded) ModMain.frmLoginAuth.ReloadServer();
+        ModMain.frmMain.RefreshAccount();
+        ModMain.frmLaunchRight?.RefreshHome();
+        if (targetLoginType != default) ModMain.frmMain.ShowAccountPanel();
+    }
+
+    internal void CancelAccountEdit()
+    {
+        // 关闭弹层等同表单返回。已提交的登录由原异步流程收尾。
+        if (pageCurrent == PageType.Auth)
+        {
+            if (!ModMain.frmLoginAuth.BtnBack.IsEnabled) return;
+            ModMain.frmLoginAuth.ClearForm();
+        }
+        else if (pageCurrent == PageType.Ms)
+        {
+            if (!ModMain.frmLoginMs.BtnLogin.IsEnabled) return;
+        }
+        else if (pageCurrent != PageType.Offline) return;
+        ProfileService.IsCreatingProfile = false;
+        RefreshPage(false);
     }
 
     #endregion

@@ -173,11 +173,14 @@ public partial class PageSelectLeft : IRefreshable
                     MinPaddingRight = 30,
                     Title = folder.Name,
                     Info = folder.Location,
-                    Height = 40,
+                    Height = 54,
+                    PaddingLeft = 8,
+                    ToolTip = folder.Location,
                     ContextMenu = contMenu,
                     Tag = folder
                 };
 
+                ToolTipService.SetInitialShowDelay(newItem, 600);
                 newItem.Changed += (a, b) => ModMain.frmSelectLeft.Folder_Change((MyListItem)a, b);
 
                 // 拖拽
@@ -244,7 +247,7 @@ public partial class PageSelectLeft : IRefreshable
                 SvgIcon = "lucide/folder-input"
             };
             ToolTipService.SetPlacement(itemAdd, PlacementMode.Right);
-            itemAdd.Click += (_, _) => ModMain.frmSelectLeft.Add_Click();
+            itemAdd.Click += (_, _) => AddExistingFolder();
             ModMain.frmSelectLeft.PanList.Children.Add(itemAdd);
 
             // 导入整合包
@@ -339,7 +342,7 @@ public partial class PageSelectLeft : IRefreshable
     }
 
     // 添加文件夹
-    private void Add_Click()
+    internal static void AddExistingFolder()
     {
         var newFolder = "";
         // 检查是否有下载任务
@@ -450,6 +453,10 @@ public partial class PageSelectLeft : IRefreshable
                 States.Game.Folders = folders.ToArray().Join("|");
                 States.Game.SelectedFolder = folderPath.Replace(ModBase.exePath, "$");
                 ModFolder.mcFolderListLoader.Start(isForceRestart: true);
+                // 从首页首次手动添加时，实例库还没有订阅文件夹列表的完成事件。
+                if (showHint && ModMain.frmSelectLeft is null)
+                    ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, folderPath,
+                        ModLoader.LoaderFolderRunType.RunOnUpdated, 1, @"versions\");
                 if (isReplace) return;
                 if (showHint) HintService.Hint(Lang.Text("Select.Folder.Added", displayName), HintType.Success);
                 var modFolder = new DirectoryInfo(folderPath + @"mods\");

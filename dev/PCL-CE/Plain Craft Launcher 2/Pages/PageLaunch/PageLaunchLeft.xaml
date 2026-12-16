@@ -24,13 +24,13 @@
         <Grid.RenderTransform>
             <ScaleTransform />
         </Grid.RenderTransform>
-        <local:MyButton Grid.Row="3" Grid.Column="2" x:Name="BtnInstance" Height="35" Margin="0,10,10,0" Text="{DynamicResource Launch.Home.SelectInstance}"
-                        IsEnabled="False" Click="BtnInstance_Click" />
-        <local:MyButton Grid.Row="3" Grid.Column="3" x:Name="BtnMore" Visibility="Collapsed" Height="35"
-                        Click="BtnMore_Click"
-                        Margin="0,10,10,0" TextPadding="36" Text="{DynamicResource Launch.Home.InstanceSettings}" />
+        <!-- 保留原启动状态、快捷键及隐藏设置的绑定目标，操作入口由首页统一呈现。 -->
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="5" Visibility="Collapsed">
+            <local:MyButton x:Name="BtnInstance" Text="{DynamicResource Launch.Home.SelectInstance}" IsEnabled="False" />
+            <local:MyButton x:Name="BtnMore" Text="{DynamicResource Launch.Home.InstanceSettings}" />
+        </StackPanel>
         <Grid Grid.ColumnSpan="5" Grid.Row="1" Margin="20,0" VerticalAlignment="Center" x:Name="PanLogin" />
-        <Grid Grid.ColumnSpan="5" Grid.Row="2" RenderTransformOrigin="0.5,0.5">
+        <Grid Grid.ColumnSpan="5" Grid.Row="2" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
             <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="AprilScaleTrans" />

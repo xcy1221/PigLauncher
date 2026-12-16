@@ -150,7 +150,7 @@ public class MyComboBox : ComboBox
             }
             else
             {
-                foreColorName = "ColorBrushBg0";
+                foreColorName = "ColorBrushGray5";
                 backColorName = "ColorBrushHalfWhite";
                 time = 100;
             }

@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 param(
     [string]$ProjectDirectory = (Join-Path $PSScriptRoot '..\dev\PCL-CE\Plain Craft Launcher 2'),
     [string]$ExpectedTag = ''

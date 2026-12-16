@@ -12,9 +12,13 @@
     </local:MyScrollViewer.Resources>
     <StackPanel Orientation="Vertical" Margin="25">
         <StackPanel x:Name="PanAlways">
-            <local:MySearchBox x:Name="PanSearchBox" Margin="0,0,0,15" SearchButtonVisibility="Visible" HintText="{DynamicResource Download.Comp.Search.Hint}" />
+            <DockPanel Margin="0,0,0,15">
+                <TextBlock Text="{DynamicResource Main.Tab.Download}" FontSize="21" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,22,0" />
+                <local:MySearchBox x:Name="PanSearchBox" SearchButtonVisibility="Visible" HintText="{DynamicResource Download.Comp.Search.Hint}" />
+            </DockPanel>
             <local:MyCard Margin="0,0,0,15">
-                <Grid Margin="7" HorizontalAlignment="Stretch">
+                <Grid Margin="10,12" HorizontalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="1.0*" />
@@ -25,9 +29,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="28" />
-                        <RowDefinition Height="8" />
-                        <RowDefinition Height="28" />
+                        <RowDefinition Height="31" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="31" />
                     </Grid.RowDefinitions>
                     <!--来源-->
                     <TextBlock x:Name="LabSource" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0"

@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../dev/PCL-CE/Plain Craft Launcher 2/Plain Craft Launcher 2.csproj" />
+    <!-- 下载页的 pack://application:,,,/images/Blocks/ 路径以当前入口程序集为根。 -->
+    <Resource Include="../../dev/PCL-CE/Plain Craft Launcher 2/Images/Blocks/*.png" Link="Images/Blocks/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../dev/PCL-CE/Plain Craft Launcher 2/metadata.json" LogicalName="PCL.metadata.json" />
   </ItemGroup>
 </Project>

@@ -5,24 +5,15 @@
                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                   xmlns:local="clr-namespace:PCL"
                   mc:Ignorable="d"
-                  d:DesignHeight="450" Width="200" HorizontalAlignment="Left">
+                  d:DesignHeight="450" Width="172" HorizontalAlignment="Left" Visibility="Collapsed">
     <Grid.Resources>
         <ResourceDictionary>
             <Style TargetType="TextBlock" x:Key="Split">
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
-                <Setter Property="Height" Value="2" />
+                <Setter Property="Height" Value="1" />
                 <Setter Property="Margin" Value="25,7" />
-                <Setter Property="Background">
-                    <Setter.Value>
-                        <LinearGradientBrush EndPoint="1,0.5" StartPoint="0,0.5">
-                            <GradientStop Color="{DynamicResource ColorObjectBg1}" Offset="0" />
-                            <GradientStop Color="{DynamicResource ColorObject3}" Offset="0.02" />
-                            <GradientStop Color="{DynamicResource ColorObject3}" Offset="0.98" />
-                            <GradientStop Color="{DynamicResource ColorObjectBg1}" Offset="1" />
-                        </LinearGradientBrush>
-                    </Setter.Value>
-                </Setter>
+                <Setter Property="Background" Value="{DynamicResource ColorBrushGray7}" />
             </Style>
         </ResourceDictionary>
     </Grid.Resources>
@@ -48,7 +39,7 @@
     <TextBlock Text="{DynamicResource Speed.Progress.Total}" Grid.Row="1" HorizontalAlignment="Center" FontSize="14"
                Foreground="{DynamicResource ColorBrush3}" />
     <TextBlock Grid.Row="2" Style="{DynamicResource Split}" />
-    <TextBlock Text="00.00 %" Grid.Row="3" Name="LabProgress" HorizontalAlignment="Center" FontSize="20" />
+    <TextBlock Text="—" Grid.Row="3" Name="LabProgress" HorizontalAlignment="Center" FontSize="24" FontWeight="SemiBold" />
     <TextBlock Text="{DynamicResource Speed.Progress.Speed}" Grid.Row="5" HorizontalAlignment="Center" FontSize="14"
                Foreground="{DynamicResource ColorBrush3}" />
     <TextBlock Grid.Row="6" Style="{DynamicResource Split}" />
@@ -56,9 +47,9 @@
     <TextBlock Text="{DynamicResource Speed.Progress.RemainingFiles}" Grid.Row="9" HorizontalAlignment="Center"
                FontSize="14" Foreground="{DynamicResource ColorBrush3}" />
     <TextBlock Grid.Row="10" Style="{DynamicResource Split}" />
-    <TextBlock Text="123456789" Grid.Row="11" Name="LabFile" HorizontalAlignment="Center" FontSize="20" />
+    <TextBlock Text="—" Grid.Row="11" Name="LabFile" HorizontalAlignment="Center" FontSize="20" />
     <TextBlock Text="{DynamicResource Speed.Progress.RemainingThreads}" Grid.Row="13" HorizontalAlignment="Center"
                FontSize="14" Foreground="{DynamicResource ColorBrush3}" />
     <TextBlock Grid.Row="14" Style="{DynamicResource Split}" />
-    <TextBlock Text="123456789" Grid.Row="15" Name="LabThread" HorizontalAlignment="Center" FontSize="20" />
+    <TextBlock Text="—" Grid.Row="15" Name="LabThread" HorizontalAlignment="Center" FontSize="20" />
 </local:MyPageLeft>

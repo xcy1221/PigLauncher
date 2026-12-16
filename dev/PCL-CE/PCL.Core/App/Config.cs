@@ -192,12 +192,14 @@ public static partial class Config
         [ConfigGroup("Pig")] partial class PigConfigGroup
         {
             [ConfigItem<bool>("PigShowMascot", true, ConfigSource.Local)] public partial bool Enabled { get; set; }
+            [ConfigItem<bool>("PigUseIllustrations", true, ConfigSource.Local)] public partial bool UseIllustrations { get; set; }
             [ConfigItem<bool>("PigRotateMascot", true, ConfigSource.Local)] public partial bool Rotate { get; set; }
             [ConfigItem<bool>("PigReverseRotation", false, ConfigSource.Local)] public partial bool Reverse { get; set; }
             [ConfigItem<int>("PigRotationSpeed", 45, ConfigSource.Local)] public partial int Speed { get; set; }
             [ConfigItem<int>("PigMascotSize", 100, ConfigSource.Local)] public partial int Size { get; set; }
             [ConfigItem<int>("PigCameraTilt", 18, ConfigSource.Local)] public partial int Tilt { get; set; }
             [ConfigItem<int>("PigCoatStyle", 0, ConfigSource.Local)] public partial int Coat { get; set; }
+            [ConfigItem<string>("PigHomeScene", "", ConfigSource.Local)] public partial string HomeScene { get; set; }
         }
 
         /// <summary>

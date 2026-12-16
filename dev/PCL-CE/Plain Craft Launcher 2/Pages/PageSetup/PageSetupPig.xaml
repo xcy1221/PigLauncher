@@ -3,48 +3,131 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:PCL" PanScroll="{Binding ElementName=PanBack}">
     <local:MyScrollViewer x:Name="PanBack" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="25,10">
-            <local:MyCard Title="猪咪预览" Margin="0,15,0,15">
-                <StackPanel Margin="20,38,20,18">
-                    <local:PigMascot x:Name="PreviewPig" IsPreview="True" Height="210" />
-                    <TextBlock Text="一只在主页慢慢转圈的方块猪。调整后立即生效并自动保存。"
-                               TextAlignment="Center" TextWrapping="Wrap" Opacity="0.65" Margin="0,4,0,0" />
-                </StackPanel>
+        <Grid Margin="25,22,25,25" x:Name="LayoutGrid" SizeChanged="ArrangePreview">
+            <Grid.Resources>
+                <Style x:Key="SceneOption" TargetType="RadioButton">
+                    <Setter Property="Margin" Value="3,0,3,2" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="Frame" Background="Transparent" CornerRadius="8" Padding="3"
+                                        BorderThickness="2" BorderBrush="Transparent">
+                                    <StackPanel>
+                                        <Border Background="{TemplateBinding Background}" Height="46" CornerRadius="5"
+                                                RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                            <Border x:Name="Mark" Visibility="Collapsed" Width="17" Height="17"
+                                                    Margin="0,4,4,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Background="{DynamicResource ColorBrush3}" CornerRadius="9">
+                                                <Path Data="M0,4 L3,7 10,0" Stroke="White" StrokeThickness="2"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </Border>
+                                        <TextBlock x:Name="Caption" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,5,0,1"
+                                                   Foreground="{DynamicResource ColorBrush1}" TextAlignment="Center"
+                                                   FontSize="12" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ColorBrush8}" />
+                                    </Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                                        <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ColorBrush8}" />
+                                        <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="Caption" Property="FontWeight" Value="SemiBold" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ColorBrush2}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1.05*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,15">
+                <local:MyButton DockPanel.Dock="Right" Text="恢复默认外观" Width="120" Height="32"
+                                ToolTip="重置首页背景和猪咪设置" Click="ResetPig" />
+                <TextBlock Text="首页与猪咪" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <local:MyCard Grid.Row="1" x:Name="SceneCard" Margin="0,0,14,0" UseAnimation="False">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="2,0,2,10">
+                        <TextBlock Text="首页预览" FontWeight="SemiBold" FontSize="15" DockPanel.Dock="Left" />
+                        <TextBlock x:Name="LabScene" VerticalAlignment="Center" Margin="8,0,0,0" TextAlignment="Right"
+                                   Foreground="{DynamicResource ColorBrushGray3}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <Border Grid.Row="1" x:Name="Backdrop" MinHeight="128" SizeChanged="FitScene" CornerRadius="9"
+                            RenderOptions.BitmapScalingMode="NearestNeighbor">
+                        <Grid x:Name="PreviewStage">
+                            <local:PigMascot x:Name="PreviewPig" IsPreview="True" Width="100" Height="84"
+                                             HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                        </Grid>
+                    </Border>
+                </Grid>
             </local:MyCard>
-            <local:MyCard Title="旋转的猪" Margin="0,0,0,15">
-                <StackPanel Margin="22,40,22,18">
-                    <local:MyCheckBox x:Name="CheckShow" Text="在空白主页显示猪咪" Height="26" Change="CheckChanged" />
-                    <local:MyCheckBox x:Name="CheckRotate" Text="自动水平旋转" Height="26" Margin="0,4,0,0" Change="CheckChanged" />
-                    <local:MyCheckBox x:Name="CheckReverse" Text="反向旋转" Height="26" Margin="0,4,0,12" Change="CheckChanged" />
-                    <Grid>
+            <local:MyCard Grid.Row="1" Grid.Column="1" x:Name="MotionCard" UseAnimation="False">
+                <StackPanel Margin="16,14" VerticalAlignment="Top">
+                    <TextBlock Text="猪咪外观" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <local:MyCheckBox x:Name="CheckShow" Text="在首页显示猪咪" Height="30" Change="CheckChanged" KeyDown="CheckKeyDown" />
+                    <local:MyCheckBox x:Name="CheckIllustrations" Text="优先使用场景插画" Height="30"
+                                      AutomationProperties.Name="优先使用场景插画"
+                                      Change="CheckChanged" KeyDown="CheckKeyDown" />
+                    <TextBlock x:Name="LabStyle" Margin="1,4,0,6" TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+                    <UniformGrid x:Name="RotationOptions" Columns="2" Margin="0,1,0,5">
+                        <local:MyCheckBox x:Name="CheckRotate" Text="自动旋转" Height="30" Change="CheckChanged" KeyDown="CheckKeyDown" />
+                        <local:MyCheckBox x:Name="CheckReverse" Text="反向旋转" Height="30" Change="CheckChanged" KeyDown="CheckKeyDown" />
+                    </UniformGrid>
+                    <Grid x:Name="ModelOptions">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="80" />
+                            <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="54" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="38" />
-                            <RowDefinition Height="38" />
-                            <RowDefinition Height="38" />
-                            <RowDefinition Height="38" />
+                            <RowDefinition Height="34" />
+                            <RowDefinition Height="34" />
+                            <RowDefinition Height="34" />
                         </Grid.RowDefinitions>
                         <TextBlock Text="旋转速度" VerticalAlignment="Center" />
-                        <local:MySlider x:Name="SliderSpeed" Grid.Column="1" MaxValue="120" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
+                        <local:MySlider x:Name="SliderSpeed" AutomationProperties.Name="旋转速度" Grid.Column="1" MaxValue="120" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
                         <TextBlock x:Name="LabSpeed" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Text="猪咪大小" Grid.Row="1" VerticalAlignment="Center" />
-                        <local:MySlider x:Name="SliderSize" Grid.Row="1" Grid.Column="1" MaxValue="80" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
+                        <local:MySlider x:Name="SliderSize" AutomationProperties.Name="猪咪大小" Grid.Row="1" Grid.Column="1" MaxValue="80" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
                         <TextBlock x:Name="LabSize" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Text="俯视角度" Grid.Row="2" VerticalAlignment="Center" />
-                        <local:MySlider x:Name="SliderTilt" Grid.Row="2" Grid.Column="1" MaxValue="35" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
+                        <local:MySlider x:Name="SliderTilt" AutomationProperties.Name="俯视角度" Grid.Row="2" Grid.Column="1" MaxValue="35" Margin="8,0,12,0" VerticalAlignment="Center" Change="SliderChanged" />
                         <TextBlock x:Name="LabTilt" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
-                        <TextBlock Text="猪咪外观" Grid.Row="3" VerticalAlignment="Center" />
-                        <TextBlock Text="原版成年粉猪" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </Grid>
-                    <TextBlock Text="速度为 0 时暂停。使用自定义主页时，猪咪会自动让出位置。"
-                               TextWrapping="Wrap" Opacity="0.65" Margin="0,12,0,14" />
-                    <local:MyButton Text="恢复猪咪默认设置" Width="170" Height="34" HorizontalAlignment="Left" Click="ResetPig" />
                 </StackPanel>
             </local:MyCard>
-        </StackPanel>
+            <local:MyCard Grid.Row="3" Grid.ColumnSpan="2" Margin="0,14,0,0">
+                <StackPanel Margin="12,12,12,10">
+                    <DockPanel Margin="4,0,4,8">
+                        <TextBlock Text="首页背景" FontWeight="SemiBold" FontSize="15" DockPanel.Dock="Left" />
+                        <TextBlock x:Name="LabScope" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}"
+                                   TextAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <UniformGrid x:Name="SceneChoices" Columns="7" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                </StackPanel>
+            </local:MyCard>
+        </Grid>
     </local:MyScrollViewer>
 </local:MyPageRight>

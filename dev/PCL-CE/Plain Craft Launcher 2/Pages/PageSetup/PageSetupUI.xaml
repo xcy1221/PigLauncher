@@ -10,6 +10,13 @@
     PanScroll="{Binding ElementName=PanBack}">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
+            <DockPanel Margin="0,12,0,0">
+                <local:MyButton DockPanel.Dock="Right" Text="首页与猪咪" Height="32" Width="122" Click="OpenPigSettings" />
+                <local:MyButton DockPanel.Dock="Right" Text="定位设置" Height="32" Width="104" Margin="0,0,10,0"
+                                Click="OpenSectionMenu" />
+                <TextBlock Text="{DynamicResource Setup.Left.Item.Ui}" FontSize="21" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </DockPanel>
             <local:MyCard Margin="0,15" Title="{DynamicResource Setup.Ui.Basic.Title}" x:Name="CardLauncher">
                 <Grid Margin="25,40,25,10">
                     <StackPanel>
@@ -32,26 +39,29 @@
                                             Tag="UiLauncherTransparent" MaxValue="600" ValueByKey="10" Grid.Column="1"
                                             Change="SliderChange" />
                         </Grid>
-                        <Grid Height="28" Margin="0,0,0,7">
+                        <Grid Margin="0,3,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />
                                 <ColumnDefinition />
-                                <ColumnDefinition Width="92" SharedSizeGroup="SubName" />
-                                <ColumnDefinition />
-                                <ColumnDefinition SharedSizeGroup="SubName" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="32" />
+                                <RowDefinition Height="10" />
+                                <RowDefinition Height="32" />
+                            </Grid.RowDefinitions>
                             <TextBlock Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource Setup.Ui.Theme.Title}" />
-                            <local:MyComboBox Grid.Column="1" x:Name="ComboDarkMode" Tag="UiDarkMode"
+                            <local:MyComboBox Grid.Column="1" Grid.ColumnSpan="3" x:Name="ComboDarkMode" Tag="UiDarkMode"
                                               SelectionChanged="ComboChange">
                                 <local:MyComboBoxItem Content="{DynamicResource Setup.Ui.Theme.Light}" />
                                 <local:MyComboBoxItem Content="{DynamicResource Setup.Ui.Theme.Dark}" />
                                 <local:MyComboBoxItem Content="{DynamicResource Setup.Ui.Theme.FollowSystem}" /> <!-- default -->
                             </local:MyComboBox>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Text="{DynamicResource Setup.Ui.Theme.LightColor}"/>
-                            <local:MyComboBox Grid.Column="3" x:Name="ComboLightColor" Tag="UiLightColor" ItemsSource="{Binding ThemeColors}" SelectionChanged="ThemeColor_Change"/>
-                            <TextBlock Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Center" Text="{DynamicResource Setup.Ui.Theme.DarkColor}"/>
-                            <local:MyComboBox Grid.Column="5" x:Name="ComboDarkColor" Tag="UiDarkColor" ItemsSource="{Binding ThemeColors}" SelectionChanged="ThemeColor_Change"/>
+                            <TextBlock Grid.Row="2" Margin="0,0,20,0" VerticalAlignment="Center" Text="{DynamicResource Setup.Ui.Theme.LightColor}"/>
+                            <local:MyComboBox Grid.Row="2" Grid.Column="1" x:Name="ComboLightColor" Tag="UiLightColor" ItemsSource="{Binding ThemeColors}" SelectionChanged="ThemeColor_Change"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Margin="20,0" VerticalAlignment="Center" Text="{DynamicResource Setup.Ui.Theme.DarkColor}"/>
+                            <local:MyComboBox Grid.Row="2" Grid.Column="3" x:Name="ComboDarkColor" Tag="UiDarkColor" ItemsSource="{Binding ThemeColors}" SelectionChanged="ThemeColor_Change"/>
 
                         </Grid>
                         <local:MyCheckBox Text="{DynamicResource Setup.Ui.Basic.LockWindow}" Margin="-1,0,0,7" Height="22" x:Name="CheckLockWindowSize"

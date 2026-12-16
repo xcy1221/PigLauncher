@@ -23,7 +23,8 @@ public partial class MyRadioButton
     public enum ColorState
     {
         White,
-        Highlight
+        Highlight,
+        Navigation
     }
 
     // 动画
@@ -316,6 +317,27 @@ public partial class MyRadioButton
 
     private void RefreshColor(object obj = null, object e = null)
     {
+        if (ColorType == ColorState.Navigation)
+        {
+            // 主导航与内页单选组使用同一选择逻辑，标题栏通过下划线标识当前页。
+            if (LabText is null) return;
+            var iconOnly = string.IsNullOrEmpty(Text);
+            LabText.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            LabText.Margin = new Thickness(7, 0, 11, 0);
+            LogoHost.Margin = iconOnly ? new Thickness(10, 0, 10, 0) : new Thickness(11, 0, 0, 0);
+            LabText.FontWeight = Checked ? FontWeights.SemiBold : FontWeights.Normal;
+            LabText.FontSize = 14;
+            var brush = Checked || IsMouseOver || IsKeyboardFocused ? "ColorBrush3" : "ColorBrushGray2";
+            LabText.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            ShapeLogo.SetResourceReference(Shape.FillProperty, brush);
+            Background = Brushes.Transparent;
+            if (Checked) SetResourceReference(BorderBrushProperty, "ColorBrush3");
+            else BorderBrush = Brushes.Transparent;
+            BorderThickness = new Thickness(0, 0, 0, 3);
+            Padding = new Thickness(0, 3, 0, 0);
+            CornerRadius = new CornerRadius(2);
+            return;
+        }
         try
         {
             if (IsLoaded && ModAnimation.AniControlEnabled == 0 &&

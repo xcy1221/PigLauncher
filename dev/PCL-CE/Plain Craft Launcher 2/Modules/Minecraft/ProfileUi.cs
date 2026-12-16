@@ -192,13 +192,18 @@ public static class ProfileUi
                 Lang.Text("Launch.Account.Profile.Create.SelectAuthType.Title"), Lang.Text("Common.Action.Continue"), Lang.Text("Common.Action.Cancel"));
         });
         if (selected is null) return;
-        ProfileService.IsCreatingProfile = true;
-        var type = selected.Value switch
+        CreateProfile(selected.Value switch
         {
             0 => ModLaunch.McLoginType.Ms,
             1 => ModLaunch.McLoginType.Auth,
             _ => ModLaunch.McLoginType.Legacy
-        };
+        });
+    }
+
+    internal static void CreateProfile(ModLaunch.McLoginType type)
+    {
+        if (type != ModLaunch.McLoginType.Ms && !CanCreateOtherProfile()) return;
+        ProfileService.IsCreatingProfile = true;
         if (type == ModLaunch.McLoginType.Auth)
         {
             string? server = null;

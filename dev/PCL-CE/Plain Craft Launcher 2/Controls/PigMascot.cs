@@ -96,6 +96,17 @@ public sealed class PigMascot : UserControl
         _yaw.Angle = angle;
     }
 
+    internal void SpinOnce()
+    {
+        if (!IsLoaded || !IsVisible) return;
+        StopRotation();
+        var turn = new DoubleAnimation(_yaw.Angle, _yaw.Angle + (Config.Preference.Pig.Reverse ? -360 : 360),
+            TimeSpan.FromMilliseconds(1100)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } };
+        Timeline.SetDesiredFrameRate(turn, 60);
+        turn.Completed += (_, _) => UpdateAnimation();
+        _yaw.BeginAnimation(AxisAngleRotation3D.AngleProperty, turn);
+    }
+
     private void UpdateAnimation()
     {
         StopRotation();

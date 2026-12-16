@@ -154,7 +154,7 @@ public sealed partial class ThemeService
         return theme switch
         {
             // 猪咪粉：浅粉背景配较深的玫瑰粉强调色，保留白色文字的对比度。
-            ColorTheme.PigPink => (8, -0.06, -0.5),
+            ColorTheme.PigPink => (5, 0.075, -0.07),
             ColorTheme.SkyBlue => (235, 0.36, 0.2),
             ColorTheme.CatBlue => (255, 0, -0.2),
             ColorTheme.DeathBlue => (268, -0.05, -0.1),

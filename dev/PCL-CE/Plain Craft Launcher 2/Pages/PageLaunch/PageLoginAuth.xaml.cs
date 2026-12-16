@@ -54,6 +54,8 @@ public partial class PageLoginAuth
 
     private void Reload()
     {
+        TextName.Text = "";
+        TextPass.Password = "";
         _authServerUrl = draggedAuthServer ?? "";
         var knownOAuthSupport = draggedAuthServerOAuthSupported;
         draggedAuthServer = null;
@@ -76,12 +78,31 @@ public partial class PageLoginAuth
         }
     }
 
+    internal void ReloadServer()
+    {
+        if (!BtnBack.IsEnabled)
+        {
+            draggedAuthServer = null;
+            draggedAuthServerOAuthSupported = null;
+            return;
+        }
+        Reload();
+        ReloadRegisterButton();
+    }
+
+    internal void ClearForm()
+    {
+        _authServerUrl = "";
+        draggedAuthServer = null;
+        draggedAuthServerOAuthSupported = null;
+        TextName.Text = "";
+        TextPass.Password = "";
+    }
+
     private void BtnBack_Click(object sender, EventArgs e)
     {
         ProfileService.IsCreatingProfile = false;
-        _authServerUrl = "";
-        TextName.Text = null;
-        TextPass.Password = null;
+        ClearForm();
         ModMain.frmLaunchLeft.RefreshPage(true);
     }
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using FluentValidation;
 using Microsoft.VisualBasic.FileIO;
 using PCL.Core.App;
@@ -23,8 +24,13 @@ public partial class PageInstanceOverall
 
     private bool isLoad;
 
-    public MyListItem itemVersion;
     private MyCompItem modpackCompItem;
+
+    private void BtnLaunchInstance_Click(object sender, MouseButtonEventArgs e) =>
+        PageSelectRight.LaunchInstance(PageInstanceLeft.McInstance);
+
+    private void BtnInstallReport_Click(object sender, MouseButtonEventArgs e) =>
+        PageSelectRight.OpenInstallReport(PageInstanceLeft.McInstance);
 
     public PageInstanceOverall()
     {
@@ -77,10 +83,19 @@ public partial class PageInstanceOverall
         BtnDisplayStar.Text = instance.IsStar ? Lang.Text("Instance.Overall.Unfavorite") : Lang.Text("Instance.Overall.Favorite");
         BtnFolderMods.Visibility = instance.Modable ? Visibility.Visible : Visibility.Collapsed;
         // 刷新实例显示
-        PanDisplayItem.Children.Clear();
-        itemVersion = PageSelectRight.McVersionListItem(instance);
-        itemVersion.IsHitTestVisible = false;
-        PanDisplayItem.Children.Add(itemVersion);
+        InstanceArtwork.Background = new ImageBrush(PigArtwork.For(instance)) { Stretch = Stretch.UniformToFill };
+        InstanceTitle.Text = instance.Name;
+        InstanceTitle.ToolTip = instance.Name;
+        InstanceMeta.Text = PageSelectRight.InstanceDescription(instance);
+        InstanceMeta.ToolTip = InstanceMeta.Text;
+        InstanceCustomLogo.Source = PageSelectRight.CustomLogo(instance);
+        InstanceCustomLogo.Visibility = InstanceCustomLogo.Source is null ? Visibility.Collapsed : Visibility.Visible;
+        var incomplete = PageSelectRight.IsIncomplete(instance);
+        PanIncomplete.Visibility = incomplete ? Visibility.Visible : Visibility.Collapsed;
+        InstanceNote.Text = instance.Desc;
+        InstanceNote.ToolTip = instance.Desc;
+        InstanceNote.Visibility = incomplete || string.IsNullOrWhiteSpace(instance.Desc) ? Visibility.Collapsed : Visibility.Visible;
+        BtnLaunchInstance.IsEnabled = instance.state != McInstanceState.Error;
         ModMain.frmMain.PageNameRefresh();
         // 刷新实例信息
         GetInstanceInfo();

@@ -5,66 +5,204 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d" x:Class="PCL.PageSelectRight"
     PanScroll="{Binding ElementName=PanBack}">
+    <local:MyPageRight.Resources>
+        <Style x:Key="LibraryAction" TargetType="Button">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray2}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Face" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush4}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush1}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Opacity" Value=".72" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibrarySecondary" TargetType="Button" BasedOn="{StaticResource LibraryAction}">
+            <Setter Property="Background" Value="{DynamicResource ColorBrushWhite}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushGray5}" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+        </Style>
+        <Style x:Key="LibraryPrimary" TargetType="Button" BasedOn="{StaticResource LibraryAction}">
+            <Setter Property="Background" Value="{DynamicResource ColorBrush3}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Foreground="White" FontWeight="SemiBold" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,0" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ColorBrush2}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LibraryOption" TargetType="ComboBoxItem">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray1}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Face" CornerRadius="5" Background="Transparent" Padding="8,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource ColorBrush8}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ColorBrush2}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource ColorBrush7}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryFilter" TargetType="ComboBox">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Width" Value="118" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray1}" />
+            <Setter Property="Background" Value="{DynamicResource ColorBrushWhite}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushGray6}" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource LibraryOption}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="8"
+                                    BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" />
+                            <ToggleButton Focusable="False" IsTabStop="False" Cursor="Hand" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid Background="Transparent">
+                                            <Path Margin="0,0,13,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource ColorBrushGray2}" StrokeThickness="1.4"
+                                                  Data="M0,0 L4,4 L8,0" StrokeLineJoin="Round" />
+                                        </Grid>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="12,0,27,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}" />
+                            <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="{DynamicResource ColorBrushWhite}" CornerRadius="8"
+                                        Width="{TemplateBinding ActualWidth}" BorderThickness="1" Padding="4"
+                                        BorderBrush="{DynamicResource ColorBrushGray5}">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush4}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </local:MyPageRight.Resources>
     <Grid>
         <Grid x:Name="PanAllBack">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="25,15,25,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <local:MySearchBox x:Name="PanVerSearchBox" Margin="0,0,15,0" VerticalAlignment="Center"
-                                   ToolTip="{DynamicResource Select.Instance.Search.ToolTip}" />
-                <TextBlock Grid.Column="1" Text="分类" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <local:MyComboBox x:Name="ComboGrouping" Grid.Column="2" Width="145" VerticalAlignment="Center">
-                    <local:MyComboBoxItem Content="默认分类" />
-                    <local:MyComboBoxItem Content="按游戏版本" />
-                    <local:MyComboBoxItem Content="按加载器" />
-                    <local:MyComboBoxItem Content="不分类" />
-                </local:MyComboBox>
-            </Grid>
+            <StackPanel Margin="22,16,22,12">
+                <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="BtnNewInstance" DockPanel.Dock="Right" Content="＋  新建实例"
+                            Click="BtnDownload_Click" Style="{StaticResource LibraryPrimary}" />
+                    <Button x:Name="BtnReset" DockPanel.Dock="Right" Margin="0,0,8,0" Content="清除筛选"
+                            Click="ResetFilters_Click" Style="{StaticResource LibraryAction}" Visibility="Collapsed" />
+                    <TextBlock x:Name="LabLibraryTitle" Text="实例库" VerticalAlignment="Center"
+                               FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                </DockPanel>
+                <Grid x:Name="FilterBar">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <local:MySearchBox x:Name="PanVerSearchBox" Height="40" CornerRadius="8"
+                                       ToolTip="{DynamicResource Select.Instance.Search.ToolTip}" />
+                    <ComboBox x:Name="ComboFilter" Grid.Column="1" Style="{StaticResource LibraryFilter}"
+                              SelectedIndex="0" ToolTip="筛选实例" AutomationProperties.Name="筛选实例">
+                        <ComboBoxItem Content="全部实例" />
+                        <ComboBoxItem Content="已收藏" />
+                        <ComboBoxItem Content="安装未完成" />
+                        <ComboBoxItem Content="错误实例" />
+                    </ComboBox>
+                    <ComboBox x:Name="ComboGrouping" Grid.Column="2" Style="{StaticResource LibraryFilter}"
+                              ToolTip="实例分组" AutomationProperties.Name="实例分组">
+                        <ComboBoxItem Content="默认分类" />
+                        <ComboBoxItem Content="按游戏版本" />
+                        <ComboBoxItem Content="按加载器" />
+                        <ComboBoxItem Content="不分类" />
+                    </ComboBox>
+                </Grid>
+            </StackPanel>
             <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   x:Name="PanBack" Grid.Row="1">
-                <StackPanel Name="PanMain" Margin="25,2,25,10" Grid.IsSharedSizeScope="True" />
+                <StackPanel Name="PanMain" Margin="22,2,22,10" Grid.IsSharedSizeScope="True" />
             </local:MyScrollViewer>
-            <local:MyCard HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" x:Name="PanEmpty"
-                          UseAnimation="False" Grid.Row="1">
-                <StackPanel Margin="20,17">
-                    <TextBlock Name="LabEmptyTitle" Margin="0,0,0,9" HorizontalAlignment="Center"
-                               Text="{DynamicResource Select.Instance.Empty.Title}"
-                               FontSize="19" UseLayoutRounding="True" SnapsToDevicePixels="True"
-                               Foreground="{DynamicResource ColorBrush3}" />
-                    <Rectangle HorizontalAlignment="Stretch" Height="2" Fill="{DynamicResource ColorBrush3}" />
-                    <TextBlock Name="LabEmptyContent" Margin="10,15,10,5"
-                               Text="{DynamicResource Select.Instance.Empty.Message}"
-                               TextWrapping="Wrap" />
-                    <local:MyButton Height="35" HorizontalAlignment="Center" x:Name="BtnEmptyDownload" MinWidth="140"
-                                    Click="BtnDownload_Click"
-                                    Text="{DynamicResource Select.Instance.Empty.Download}" Margin="0,10,0,0"
-                                    Padding="13,0" ColorType="Highlight" />
-                </StackPanel>
-            </local:MyCard>
-            <local:MyCard HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" x:Name="PanEmptySearch"
-                          UseAnimation="False" Grid.Row="1">
-                <StackPanel Margin="20,17">
-                    <TextBlock Name="LabEmptySearchTitle" Margin="0,0,0,9" HorizontalAlignment="Center"
-                               Text="{DynamicResource Select.Instance.EmptySearch.Title}"
-                               FontSize="19" UseLayoutRounding="True" SnapsToDevicePixels="True"
-                               Foreground="{DynamicResource ColorBrush3}" />
-                    <Rectangle HorizontalAlignment="Stretch" Height="2" Fill="{DynamicResource ColorBrush3}" />
-                    <TextBlock Name="LabEmptySearchContent" Margin="10,15,10,5" TextWrapping="Wrap" />
+            <local:MyCard HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="22,4,22,14"
+                          CornerRadius="12" x:Name="PanEmpty" Visibility="Collapsed" UseAnimation="False" Grid.Row="1">
+                <StackPanel Margin="20,18">
+                    <TextBlock Name="LabEmptyTitle" HorizontalAlignment="Center" FontSize="17" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ColorBrush1}" />
+                    <TextBlock Name="LabEmptyContent" Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               MaxWidth="520" Foreground="{DynamicResource ColorBrushGray2}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="BtnEmptyDownload" Click="BtnDownload_Click" Margin="0,14,0,0"
+                                Content="{DynamicResource Select.Instance.Empty.Download}" Style="{StaticResource LibraryPrimary}" />
+                        <Button x:Name="BtnAddFolder" Click="BtnAddFolder_Click" Margin="8,14,0,0"
+                                Content="{DynamicResource Select.Folder.AddExisting.Title}" Style="{StaticResource LibraryAction}"
+                                BorderBrush="{DynamicResource ColorBrushGray5}" />
+                        <Button x:Name="BtnExitHidden" Click="ExitHidden_Click" Margin="0,14,0,0" Content="返回实例库"
+                                Style="{StaticResource LibraryPrimary}" />
+                        <Button x:Name="BtnEmptyReset" Click="ResetFilters_Click" Margin="0,14,0,0" Content="清除筛选"
+                                Style="{StaticResource LibraryPrimary}" />
+                    </StackPanel>
                 </StackPanel>
             </local:MyCard>
         </Grid>
         <local:MyCard HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True"
                       x:Name="PanLoad" Margin="40">
-        <local:MyLoading Text="{DynamicResource Select.Instance.Loading}" Margin="20,20,20,17" x:Name="Load" HorizontalAlignment="Center"
-                         Click="Load_Click"
-                         VerticalAlignment="Center" IsHitTestVisible="False" AutoRun="False" />
+            <local:MyLoading Text="{DynamicResource Select.Instance.Loading}" Margin="20,20,20,17" x:Name="Load"
+                             HorizontalAlignment="Center" Click="Load_Click" VerticalAlignment="Center" AutoRun="False" />
         </local:MyCard>
     </Grid>
 </local:MyPageRight>

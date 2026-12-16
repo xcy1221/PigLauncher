@@ -506,7 +506,7 @@ public class ModSetup
                 ModMain.frmMain.BtnTitleHelp.Visibility = Visibility.Collapsed;
                 ModMain.frmMain.ShapeHMCLTitleLogo.Visibility = Visibility.Collapsed;
                 ModMain.frmMain.LabTitleLogo.Visibility = Visibility.Visible;
-                ModMain.frmMain.LabTitleLogo.Text = "猪咪启动器";
+                ModMain.frmMain.LabTitleLogo.Text = "PigLauncher";
                 ModMain.frmMain.ImageTitleLogo.Visibility = Visibility.Collapsed;
                 ModMain.frmMain.CELogo.Visibility = Visibility.Collapsed;
                 if (ModMain.frmSetupUI is not null)
@@ -591,7 +591,7 @@ public class ModSetup
     public static void UiLogoText(string value)
     {
         ModMain.frmMain.LabTitleLogo.Text = Config.Preference.WindowTitleType == LauncherTitleType.Default
-            ? "猪咪启动器" : value;
+            ? "PigLauncher" : value;
     }
 
     public static void UiLogoLeft(bool value)

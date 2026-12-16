@@ -12,6 +12,26 @@ namespace PCL;
 
 public partial class PageSetupUI
 {
+    private void OpenPigSettings(object sender, MouseButtonEventArgs e) =>
+        ModMain.frmMain.PageChange(FormMain.PageType.Setup, FormMain.PageSubType.SetupPig);
+
+    private void OpenSectionMenu(object sender, MouseButtonEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = (FrameworkElement)sender,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        foreach (var section in PanMain.Children.OfType<MyCard>().Where(card => card.IsVisible))
+        {
+            var item = new MenuItem { Header = section.Title };
+            item.Click += (_, _) =>
+                PanBack.ScrollToVerticalOffset(section.TranslatePoint(new Point(), PanMain).Y + PanMain.Margin.Top - 12);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
     private static ColorTheme[] ThemeChoices => Basics.IsAprilFool
         ? [ColorTheme.PigPink, ColorTheme.SkyBlue, ColorTheme.CatBlue, ColorTheme.DeathBlue, ColorTheme.HmclBlue]
         : [ColorTheme.PigPink, ColorTheme.SkyBlue, ColorTheme.CatBlue, ColorTheme.DeathBlue];
@@ -716,7 +736,7 @@ public partial class PageSetupUI
     /// </summary>
     public static void HiddenRefresh()
     {
-        if (ModMain.frmMain.PanTitleSelect is null || !ModMain.frmMain.PanTitleSelect.IsLoaded)
+        if (ModMain.frmMain?.PanTitleSelect is not { IsLoaded: true })
             return;
         try
         {
@@ -726,24 +746,16 @@ public partial class PageSetupUI
             // 顶部栏：实例列表、下载、设置、工具
             var isAllTitleHidden = !HiddenForceShow && conf.FunctionSelect && conf.PageDownload && conf.PageSetup && conf.PageTools;
 
-            if (isAllTitleHidden)
-            {
-                ModMain.frmMain.PanTitleSelect.Visibility = Visibility.Collapsed;
-            }
-            else
-            {
-                ModMain.frmMain.PanTitleSelect.Visibility = Visibility.Visible;
-                ModMain.frmMain.BtnTitleSelect4.Visibility = !HiddenForceShow && conf.FunctionSelect
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
-                ModMain.frmMain.BtnTitleSelect1.Visibility = !HiddenForceShow && conf.PageDownload
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
-                ModMain.frmMain.BtnTitleSelect2.Visibility =
-                    !HiddenForceShow && conf.PageSetup ? Visibility.Collapsed : Visibility.Visible;
-                ModMain.frmMain.BtnTitleSelect3.Visibility =
-                    !HiddenForceShow && conf.PageTools ? Visibility.Collapsed : Visibility.Visible;
-            }
+            // 账号已移入标题栏。即使其余功能全部隐藏，仍需保留账号入口。
+            static Visibility NavVisibility(bool hidden) => !HiddenForceShow && hidden
+                ? Visibility.Collapsed : Visibility.Visible;
+            ModMain.frmMain.BtnTitleSelect0.Visibility = NavVisibility(isAllTitleHidden);
+            ModMain.frmMain.BtnTitleSelect4.Visibility = NavVisibility(conf.FunctionSelect);
+            ModMain.frmMain.BtnTitleSelect1.Visibility = NavVisibility(conf.PageDownload);
+            ModMain.frmMain.BtnTitleTasks.Visibility = NavVisibility(conf.PageDownload);
+            ModMain.frmMain.BtnTitleSelect2.Visibility = NavVisibility(conf.PageSetup);
+            ModMain.frmMain.BtnTitleSelect3.Visibility = NavVisibility(conf.PageTools);
+            ModMain.frmLaunchRight?.RefreshHome();
 
             // 功能隐藏设置卡片
             if (ModMain.frmSetupUI is not null)

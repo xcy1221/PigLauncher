@@ -6,7 +6,45 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d" x:Class="PCL.PageSpeedRight"
     PanScroll="{Binding ElementName=PanBack}">
+    <local:MyPageRight.Resources>
+        <Style TargetType="ProgressBar" x:Key="TaskProgress">
+            <Setter Property="Maximum" Value="1" />
+            <Setter Property="Height" Value="5" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="16,39,16,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Border x:Name="PART_Track" Background="{DynamicResource ColorBrush7}" CornerRadius="3">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="3"
+                                    Background="{DynamicResource ColorBrush3}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </local:MyPageRight.Resources>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
-        <StackPanel x:Name="PanMain" Margin="25,25,25,10" Grid.IsSharedSizeScope="True" />
+        <Grid Margin="25,22,25,20">
+            <local:MyCard x:Name="EmptyCard" Visibility="Collapsed" VerticalAlignment="Center" MaxWidth="560">
+                <StackPanel Margin="20,32">
+                    <Border CornerRadius="26" Width="52" Height="52" Background="{DynamicResource ColorBrush8}"
+                            HorizontalAlignment="Center" Margin="0,0,0,15">
+                        <Path Data="M12,3 V16 M6,10 L12,16 18,10 M3,15 V20 Q3,21 5,21 H19 Q21,21 21,20 V15"
+                              Stroke="{DynamicResource ColorBrush3}" StrokeThickness="2" StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock x:Name="EmptyMessage" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" />
+                    <StackPanel x:Name="DownloadActions" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,20,0,0">
+                        <local:MyButton x:Name="Browse" Height="36" MinWidth="122" Padding="14,0" ColorType="Highlight"
+                                        Text="{DynamicResource Minecraft.Download.Stage.InstallGame}" Click="Browse_Click" />
+                        <local:MyButton x:Name="BrowsePacks" Height="36" MinWidth="122" Padding="14,0" Margin="12,0,0,0"
+                                        Text="{DynamicResource Download.Left.Modpack}" Click="Browse_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </local:MyCard>
+            <StackPanel x:Name="PanMain" Grid.IsSharedSizeScope="True" VerticalAlignment="Top" />
+        </Grid>
     </local:MyScrollViewer>
 </local:MyPageRight>

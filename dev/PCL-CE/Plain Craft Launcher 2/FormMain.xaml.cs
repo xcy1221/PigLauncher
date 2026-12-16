@@ -146,8 +146,9 @@ public partial class FormMain
             ModMain.frmLaunchLeft.SetValue(ContentPresenter.ContentProperty, null);
         if (ModMain.frmLaunchRight.Parent is not null)
             ModMain.frmLaunchRight.SetValue(ContentPresenter.ContentProperty, null);
-        PanMainLeft.Child = ModMain.frmLaunchLeft;
-        pageLeft = ModMain.frmLaunchLeft;
+        // 账号和启动进度跨页面保持同一份状态，首页不再为左侧栏预留宽度。
+        AccountBody.Child = ModMain.frmLaunchLeft;
+        PanMainLeft.Child = pageLeft = _homeLeft;
         PanMainRight.Child = ModMain.frmLaunchRight;
         pageRight = ModMain.frmLaunchRight;
         ModMain.frmLaunchRight.PageState = MyPageRight.PageStates.ContentStay;
@@ -665,6 +666,7 @@ public partial class FormMain
             PanForm.Width = formWidth;
             PanForm.Height = formHeight;
             PanMain.Width = formWidth;
+            AccountName.Visibility = formWidth < 935 ? Visibility.Collapsed : Visibility.Visible;
 
             if (PanTitle is not null)
                 PanMain.Height = Math.Max(0d, formHeight - PanTitle.ActualHeight);
@@ -682,10 +684,7 @@ public partial class FormMain
     // 标题栏改变大小
     private void PanTitle_SizeChanged(object sender, EventArgs e)
     {
-        if (PanTitleMain.ColumnDefinitions[0].ActualWidth - 30 <= 0)
-            PanTitleLeft.ColumnDefinitions[0].MaxWidth = 0;
-        else
-            PanTitleLeft.ColumnDefinitions[0].MaxWidth = PanTitleMain.ColumnDefinitions[0].ActualWidth - 30;
+        PanTitleLeft.ColumnDefinitions[0].MaxWidth = Math.Max(0, PanTitleMain.ColumnDefinitions[0].ActualWidth - 3);
     }
 
     // 最小化
@@ -766,6 +765,23 @@ public partial class FormMain
                 escapeAction?.Invoke();
                 return;
             }
+        }
+
+        if (AccountLayer.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                DismissAccount(this, e);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (pageCurrent == PageType.Launch && Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K)
+        {
+            ModMain.frmLaunchRight?.OpenInstancePicker();
+            e.Handled = true;
+            return;
         }
 
         // 按 ESC 返回上一级
@@ -1786,11 +1802,12 @@ public partial class FormMain
     /// </summary>
     private void BtnTitleSelect_Click(MyRadioButton sender, bool raiseByMouse)
     {
-        if (isChangingPage)
+        // XAML 设置首页的默认选中状态时，后面的账号面板尚未创建。
+        if (!IsInitialized || isChangingPage)
             return;
         var pageType = (PageType)int.Parse(sender.Tag.ToString());
         PageChangeActual(pageType, PageSubType.Default);
-        }
+    }
 
     private void BtnTitleInner_Click(object sender, EventArgs e)
     {
@@ -1814,6 +1831,7 @@ public partial class FormMain
     /// </summary>
     private void PageChangeActual(PageStackData stack, PageSubType subType)
     {
+        if (AccountLayer.Visibility == Visibility.Visible) DismissAccount(this, EventArgs.Empty);
         if (pageCurrent == stack && (PageCurrentSub == subType || (int)subType == -1))
             return;
         ModAnimation.AniControlEnabled += 1;
@@ -1877,7 +1895,9 @@ public partial class FormMain
             {
                 case PageType.Launch: // 启动
                     {
-                        PageChangeAnim(ModMain.frmLaunchLeft, ModMain.frmLaunchRight);
+                        ModMain.frmLaunchLeft.RefreshButtonsUI();
+                        ModMain.frmLaunchLeft.RefreshPage(false);
+                        PageChangeAnim(_homeLeft, ModMain.frmLaunchRight);
                         break;
                     }
                 case PageType.Download: // 下载
@@ -2190,6 +2210,8 @@ public partial class FormMain
     }
 
     // 任务管理
+    private void BtnTitleTasks_Click(object sender, EventArgs e) => PageChange(PageType.TaskManager);
+
     private void BtnExtraDownload_Click(object sender, MouseButtonEventArgs e)
     {
         PageChange(PageType.TaskManager);

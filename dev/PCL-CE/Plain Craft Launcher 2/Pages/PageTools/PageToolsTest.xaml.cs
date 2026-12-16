@@ -44,6 +44,18 @@ public partial class PageToolsTest
 
     private void MeLoaded()
     {
+        var instance = ModInstanceList.McMcInstanceSelected;
+        CurrentInstance.Visibility = instance == null ? Visibility.Collapsed : Visibility.Visible;
+        if (instance != null)
+        {
+            InstanceName.Text = instance.Name;
+            InstanceInfo.Text = PageSelectRight.InstanceDescription(instance);
+            CurrentInstance.ToolTip = $"{instance.Name}\n{InstanceInfo.Text}";
+            CurrentArtwork.Background = new System.Windows.Media.ImageBrush(PigArtwork.For(instance))
+            {
+                Stretch = System.Windows.Media.Stretch.UniformToFill
+            };
+        }
         BtnAchievementPreview.IsEnabled = string.IsNullOrEmpty(AchievementBlockTextBox.ValidateResult) &&
                                           string.IsNullOrEmpty(AchievementTitleTextBox.ValidateResult) &&
                                           string.IsNullOrEmpty(AchievementString1TextBox.ValidateResult);
@@ -51,6 +63,14 @@ public partial class PageToolsTest
         BtnAchievementSave.IsEnabled = string.IsNullOrEmpty(AchievementBlockTextBox.ValidateResult) &&
                                        string.IsNullOrEmpty(AchievementTitleTextBox.ValidateResult) &&
                                        string.IsNullOrEmpty(AchievementString1TextBox.ValidateResult);
+    }
+
+    private void OpenServerQuery(object sender, MouseButtonEventArgs e) => ServerCard.BringIntoView();
+
+    private void OpenAvatar(object sender, MouseButtonEventArgs e)
+    {
+        AvatarCard.IsSwapped = false;
+        AvatarCard.BringIntoView(new Rect(0, 0, AvatarCard.ActualWidth, 220));
     }
 
     private static void DownloadState(ModLoader.LoaderCombo<int> loader)
@@ -294,28 +314,28 @@ public partial class PageToolsTest
     // 下载正版玩家皮肤
     private void BtnSkinSave_Click(object sender, MouseButtonEventArgs e)
     {
-        var id = TextSkinID.Text;
+        var id = TextSkinID.Text.Trim();
+        if (id.Length < 3)
+        {
+            HintService.Hint(Lang.Text("Tools.Test.Skin.InvalidId"));
+            TextSkinID.Focus();
+            return;
+        }
         HintService.Hint(Lang.Text("Tools.Test.Skin.Fetching"));
         ModBase.RunInNewThread(() =>
         {
             try
             {
-                if (id.Length < 3)
+                var result = (string)ProfileUi.McLoginMojangUuid(id, true);
+                result = ModSkin.McSkinGetAddress(result, "Mojang");
+                result = ModSkin.McSkinDownload(result);
+                ModBase.RunInUi(() =>
                 {
-                    HintService.Hint(Lang.Text("Tools.Test.Skin.InvalidId"));
-                }
-                else
-                {
-                    var result = (string)ProfileUi.McLoginMojangUuid(id, true);
-                    result = ModSkin.McSkinGetAddress(result, "Mojang");
-                    result = ModSkin.McSkinDownload(result);
-                    ModBase.RunInUi(() =>
-                    {
-                        var path = SystemDialogs.SelectSaveFile(Lang.Text("Tools.Test.Skin.Save"), $"{id}.png", Lang.Text("Tools.Test.Skin.FileFilter"));
-                        ModBase.CopyFile(result, path);
-                        HintService.Hint(Lang.Text("Tools.Test.Skin.Saved", id), HintType.Success);
-                    });
-                }
+                    var path = SystemDialogs.SelectSaveFile(Lang.Text("Tools.Test.Skin.Save"), $"{id}.png", Lang.Text("Tools.Test.Skin.FileFilter"));
+                    if (string.IsNullOrEmpty(path)) return;
+                    ModBase.CopyFile(result, path);
+                    HintService.Hint(Lang.Text("Tools.Test.Skin.Saved", id), HintType.Success);
+                });
             }
             catch (Exception ex)
             {

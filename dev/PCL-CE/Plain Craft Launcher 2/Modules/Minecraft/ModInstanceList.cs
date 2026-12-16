@@ -145,7 +145,7 @@ public static class ModInstanceList
             // 自动选择第一项
             var firstInstance = mcInstanceList
                 .SelectMany(kv => kv.Value)
-                .FirstOrDefault(i => i.state != McInstanceState.Error);
+                .FirstOrDefault(i => i.state != McInstanceState.Error && i.displayType != McInstanceCardType.Hidden);
 
             if (firstInstance is not null)
             {

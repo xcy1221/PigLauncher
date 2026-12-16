@@ -59,15 +59,12 @@ public partial class PageLoginProfile
                 userSummary: Lang.Text("Launch.Account.Profile.Error.Read"));
         }
 
-        if (!ProfileService.Profiles.Any())
-        {
-            States.Hint.LaunchWithProfile = true;
-            HintCreate.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            HintCreate.Visibility = Visibility.Collapsed;
-        }
+        var empty = !ProfileService.Profiles.Any();
+        if (empty) States.Hint.LaunchWithProfile = true;
+        FirstLogin.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        NewAuth.Visibility = NewOffline.Visibility = ProfileUi.CanCreateOtherProfile() ? Visibility.Visible : Visibility.Collapsed;
+        BtnNew.Visibility = SelectNotice.Visibility = SavedAccounts.Visibility =
+            empty ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public class ProfileItem
@@ -154,6 +151,24 @@ public partial class PageLoginProfile
     }
 
     // 创建档案
+    private void LoginOption_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProfileService.IsCreatingProfile || !FirstLogin.IsEnabled) return;
+        var type = sender == NewMs ? ModLaunch.McLoginType.Ms
+            : sender == NewAuth ? ModLaunch.McLoginType.Auth : ModLaunch.McLoginType.Legacy;
+        FirstLogin.IsEnabled = false;
+        ModBase.RunInNewThread(() =>
+        {
+            try { ProfileUi.CreateProfile(type); }
+            catch (Exception ex)
+            {
+                ProfileService.IsCreatingProfile = false;
+                ModBase.Log(ex, "打开登录方式失败", ModBase.LogLevel.Hint);
+            }
+            finally { ModBase.RunInUi(() => FirstLogin.IsEnabled = true); }
+        });
+    }
+
     private void BtnNew_Click(object sender, EventArgs e)
     {
         ModBase.RunInNewThread(() =>

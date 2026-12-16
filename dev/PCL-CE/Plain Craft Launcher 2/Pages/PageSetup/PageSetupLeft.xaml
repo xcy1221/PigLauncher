@@ -69,7 +69,7 @@
             </local:MyListItem>
 
             <local:MyListItem x:Name="ItemPig" IsScaleAnimationEnabled="False" Tag="12" Height="36"
-                             Title="猪咪设置" Type="RadioBox" Check="PageCheck" SvgIcon="lucide/box" />
+                             Title="首页与猪咪" Type="RadioBox" Check="PageCheck" SvgIcon="lucide/image" />
 
             <local:MyListItem x:Name="ItemLauncherMisc" IsScaleAnimationEnabled="False" Tag="10" MinPaddingRight="35"
                                Check="PageCheck"

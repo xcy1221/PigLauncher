@@ -6,7 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Microsoft.VisualBasic;
+using PCL.Core.Minecraft.Profile;
 using Microsoft.VisualBasic.FileIO;
 using PCL.Core.App;
 using PCL.Core.App.Configuration;
@@ -22,6 +22,7 @@ public partial class PageSelectRight
     private const int normalDelay = 75; // 正常输入延迟0.075秒
     private const int quickDelay = 50; // 清空搜索框延迟0.05秒
     private bool isRefreshing;
+    private Window? _owner;
 
     private DateTime lastInputTime = DateTime.MinValue;
     private DispatcherTimer reloadTimer;
@@ -36,8 +37,11 @@ public partial class PageSelectRight
     {
         InitializeComponent();
         PanVerSearchBox.HintText = Lang.Text("Select.Instance.Search.Hint");
+        System.Windows.Automation.AutomationProperties.SetName(PanVerSearchBox.TextBox, PanVerSearchBox.HintText);
+        PanVerSearchBox.TextBox.ToolTip = Lang.Text("Select.Instance.Search.ToolTip") + "  ·  Ctrl+F";
         ComboGrouping.SelectedIndex = Math.Clamp(Config.Preference.InstanceListGrouping, 0, 3);
         ComboGrouping.SelectionChanged += ComboGrouping_SelectionChanged;
+        ComboFilter.SelectionChanged += ComboGrouping_SelectionChanged;
         PanVerSearchBox.TextChanged += PanVerSearchBox_TextChanged;
         Loaded += PageSelectRight_Loaded;
         Unloaded += PageSelectRight_Unloaded;
@@ -53,6 +57,8 @@ public partial class PageSelectRight
 
         reloadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(normalDelay) };
         reloadTimer.Tick += ReloadTimer_Tick;
+        _owner = Window.GetWindow(this);
+        if (_owner != null) _owner.PreviewKeyDown += Library_KeyDown;
     }
 
     private void PanVerSearchBox_TextChanged(object sender, EventArgs e)
@@ -92,6 +98,7 @@ public partial class PageSelectRight
             // 确保在UI线程执行刷新
             Dispatcher.BeginInvoke(new Action(() =>
             {
+                PanBack.ScrollToHome();
                 McInstanceListUI(ModInstanceList.mcInstanceListLoader);
                 isRefreshing = false;
             }));
@@ -101,6 +108,8 @@ public partial class PageSelectRight
 
     private void PageSelectRight_Unloaded(object sender, RoutedEventArgs e)
     {
+        if (_owner != null) _owner.PreviewKeyDown -= Library_KeyDown;
+        _owner = null;
         // 清理计时器
         if (reloadTimer is not null)
         {
@@ -109,6 +118,42 @@ public partial class PageSelectRight
             reloadTimer = null;
         }
     }
+
+    private void Library_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (!FilterBar.IsVisible || !FilterBar.IsEnabled || !ModMain.frmMain.IsInstanceListPage ||
+            ModMain.frmMain.PanMsg.Children.Count != 0 || ModMain.frmMain.AccountLayer.IsVisible) return;
+
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            PanVerSearchBox.TextBox.Focus();
+            PanVerSearchBox.TextBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && PanVerSearchBox.IsKeyboardFocusWithin && PanVerSearchBox.Text.Length > 0)
+        {
+            PanVerSearchBox.Text = "";
+            e.Handled = true;
+        }
+    }
+
+    private void ResetFilters_Click(object sender, RoutedEventArgs e)
+    {
+        // 仅重置搜索和筛选，保留用户选择的分组方式。
+        PanVerSearchBox.Text = "";
+        ComboFilter.SelectedIndex = 0;
+        PanVerSearchBox.TextBox.Focus();
+    }
+
+    private void ExitHidden_Click(object sender, RoutedEventArgs e)
+    {
+        showHidden = false;
+        ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
+            ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\");
+    }
+
+    private void BtnAddFolder_Click(object sender, RoutedEventArgs e) =>
+        PageSelectLeft.AddExistingFolder();
 
     private void LoaderInit()
     {
@@ -128,8 +173,11 @@ public partial class PageSelectRight
 
     private void ComboGrouping_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ComboGrouping.SelectedIndex < 0) return;
-        Config.Preference.InstanceListGrouping = ComboGrouping.SelectedIndex;
+        if (ComboGrouping.SelectedIndex < 0 || ComboFilter.SelectedIndex < 0) return;
+        if (sender == ComboGrouping)
+            Config.Preference.InstanceListGrouping = ComboGrouping.SelectedIndex;
+        reloadTimer?.Stop();
+        PanBack.ScrollToHome();
         if (ModInstanceList.mcInstanceListLoader.State == ModBase.LoadState.Finished)
             McInstanceListUI(ModInstanceList.mcInstanceListLoader);
     }
@@ -178,7 +226,7 @@ public partial class PageSelectRight
         if (info.HasLegacyFabric) return "Legacy Fabric";
         if (info.HasFabric) return "Fabric";
         if (info.HasLiteLoader) return "LiteLoader";
-        if (info.HasLabyMod) return "LabyMod";
+        if (instance.state == McInstanceState.LabyMod || info.HasLabyMod) return "LabyMod";
         if (info.HasOptiFine) return "OptiFine";
         return "原版";
     }
@@ -187,36 +235,31 @@ public partial class PageSelectRight
     {
         try
         {
-            var path = loader.input;
-            // 加载 UI
             PanMain.Children.Clear();
+            var searchText = PanVerSearchBox.Text.Trim();
+            var words = searchText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var hasInstances = ModInstanceList.mcInstanceList.ToArray()
+                .Any(c => (c.Key == McInstanceCardType.Hidden) == showHidden && c.Value.Count > 0);
+            var filter = ComboFilter.SelectedIndex;
+            var isFiltered = filter > 0 || words.Length > 0;
+            var matchCount = 0;
 
-            var hasVisibleFolders = false;
-            var searchText = PanVerSearchBox.Text.Trim().ToLower(); // 获取搜索框文本
-            var hasAnyResults = false;
-            var originalHasInstances = ModInstanceList.mcInstanceList.ToArray().Any(c => c.Value.Count > 0);
+            bool Matches(McInstance instance)
+            {
+                if (filter == 1 && !instance.IsStar ||
+                    filter == 2 && !IsIncomplete(instance) ||
+                    filter == 3 && instance.state != McInstanceState.Error) return false;
 
-            // 搜索无结果时显示 PanEmptySearch
-            PanEmptySearch.Visibility = Visibility.Collapsed; // 默认隐藏
+                if (words.Length == 0) return true;
+                var description = $"{instance.Name} {instance.Desc} {InstanceDescription(instance)} {instance.GetDefaultDescription()}";
+                return words.All(term => description.Contains(term, StringComparison.CurrentCultureIgnoreCase));
+            }
 
             foreach (var group in BuildInstanceGroups(ModInstanceList.mcInstanceList, showHidden, ComboGrouping.SelectedIndex))
             {
-                var filteredInstances = group.Instances.Where(v =>
-                {
-                    if (string.IsNullOrEmpty(searchText))
-                        return true;
-                    return v.Name.ToLower().Contains(searchText) ||
-                           (v.Desc is not null && v.Desc.ToLower().Contains(searchText)) || v.GetDefaultDescription()
-                               .Replace(",", "").ToLower().Trim().Contains(searchText);
-                }).ToList();
-                if (filteredInstances.Count == 0)
-                    continue;
-
-                hasVisibleFolders = true;
-                hasAnyResults = true;
-                if (filteredInstances.Count == 0)
-                    continue;
-                hasVisibleFolders = true;
+                var filteredInstances = group.Instances.Where(Matches).ToList();
+                if (filteredInstances.Count == 0) continue;
+                matchCount += filteredInstances.Count;
 
                 #region 确认卡片名称
 
@@ -258,7 +301,7 @@ public partial class PageSelectRight
                                 isNeoForgeExists = true;
                             if (instance.Info.HasCleanroom)
                                 isCleanroomExists = true;
-                            if (instance.Info.HasLabyMod)
+                            if (instance.state == McInstanceState.LabyMod || instance.Info.HasLabyMod)
                                 isLabyModExists = true;
                         }
 
@@ -318,11 +361,15 @@ public partial class PageSelectRight
                 #endregion
 
                 // 建立控件
-                var cardTitle = $"{cardName}{(group.Type == McInstanceCardType.Star ? "" : $" ({Lang.Number(filteredInstances.Count, "N0")})")}";
-                var newCard = new MyCard { Title = cardTitle, Margin = new Thickness(0d, 0d, 0d, 15d) };
+                var cardTitle = $"{cardName} ({Lang.Number(filteredInstances.Count, "N0")})";
+                var newCard = new MyCard
+                {
+                    Title = cardTitle, Margin = new Thickness(0, 0, 0, 14),
+                    CornerRadius = new CornerRadius(12)
+                };
                 var newStack = new StackPanel
                 {
-                    Margin = new Thickness(20d, MyCard.SwapedHeight, 18d, 0d),
+                    Margin = new Thickness(9, MyCard.SwapedHeight, 9, -9),
                     VerticalAlignment = VerticalAlignment.Top, RenderTransform = new TranslateTransform(0d, 0d),
                     Tag = filteredInstances
                 };
@@ -337,10 +384,8 @@ public partial class PageSelectRight
                         stack.Children.Add(McVersionListItem((McInstance)item));
                 }
 
-                ;
-                if (group.Type == McInstanceCardType.Rubbish ||
-                    group.Type == McInstanceCardType.Error ||
-                    group.Type == McInstanceCardType.Fool)
+                if (words.Length == 0 && filter == 0 &&
+                    group.Type is McInstanceCardType.Rubbish or McInstanceCardType.Error or McInstanceCardType.Fool)
                 {
                     newCard.IsSwapped = true;
                     newCard.InstallMethod = PutMethod;
@@ -355,78 +400,39 @@ public partial class PageSelectRight
             if (PanMain.Children.Count == 1 && ((MyCard)PanMain.Children[0]).IsSwapped)
                 ((MyCard)PanMain.Children[0]).IsSwapped = false;
 
-            PanVerSearchBox.Visibility = hasVisibleFolders ? Visibility.Visible : Visibility.Collapsed;
+            var hasResults = PanMain.Children.Count > 0;
+            var title = showHidden ? Lang.Text("Select.Instance.Card.Hidden") : "实例库";
+            LabLibraryTitle.Text = isFiltered && hasInstances ? $"{title} · {matchCount}" : title;
+            FilterBar.Visibility = hasInstances ? Visibility.Visible : Visibility.Collapsed;
+            BtnReset.Visibility = hasResults && isFiltered ? Visibility.Visible : Visibility.Collapsed;
+            PanBack.Visibility = hasResults ? Visibility.Visible : Visibility.Collapsed;
+            PanEmpty.Visibility = hasResults ? Visibility.Collapsed : Visibility.Visible;
+            BtnEmptyReset.Visibility = !hasResults && hasInstances ? Visibility.Visible : Visibility.Collapsed;
+            BtnExitHidden.Visibility = showHidden && !hasInstances ? Visibility.Visible : Visibility.Collapsed;
+            BtnAddFolder.Visibility = !showHidden && !hasInstances ? Visibility.Visible : Visibility.Collapsed;
+            BtnEmptyDownload_Loaded();
 
-            // 判断应该显示哪一个页面
-            if (!hasAnyResults)
+            if (!hasInstances)
             {
-                if (!originalHasInstances)
-                {
-                    // 完全没有实例的情况
-                    PanEmpty.Visibility = Visibility.Visible;
-                    PanBack.Visibility = Visibility.Collapsed;
-                    if (showHidden)
-                    {
-                        LabEmptyTitle.Text = Lang.Text("Select.Instance.Hidden.EmptyTitle");
-                        LabEmptyContent.Text = Lang.Text("Select.Instance.Hidden.EmptyMessage");
-                        BtnEmptyDownload.Visibility = Visibility.Collapsed;
-                    }
-                    else
-                    {
-                        LabEmptyTitle.Text = Lang.Text("Select.Instance.Empty.Title");
-                        LabEmptyContent.Text = Lang.Text("Select.Instance.Empty.Message");
-                        BtnEmptyDownload.Visibility =
-                            Config.Preference.Hide.PageDownload && !PageSetupUI.HiddenForceShow
-                                ? Visibility.Collapsed
-                                : Visibility.Visible;
-                    }
-                }
-                // 有实例但搜索无结果的情况
-                else if (showHidden && ModInstanceList.mcInstanceList.ToArray().Any(c =>
-                             c.Key == McInstanceCardType.Hidden && c.Value.Count > 0))
-                {
-                    // 有隐藏实例但搜索无结果 - 显示搜索无结果提示
-                    PanVerSearchBox.Visibility = Visibility.Visible;
-                    PanEmpty.Visibility = Visibility.Collapsed;
-                    PanBack.Visibility = Visibility.Visible;
-                    PanEmptySearch.Visibility = Visibility.Visible;
-                    LabEmptySearchTitle.Text = Lang.Text("Select.Instance.Hidden.EmptySearchTitle");
-                    LabEmptySearchContent.Text = string.IsNullOrWhiteSpace(searchText)
-                        ? Lang.Text("Select.Instance.Search.EmptyInput")
-                        : Lang.Text("Select.Instance.Search.NoHiddenResult", searchText);
-                }
-                else if (showHidden)
-                {
-                    // 无隐藏实例 - 显示"无隐藏实例"提示
-                    PanEmpty.Visibility = Visibility.Visible;
-                    PanBack.Visibility = Visibility.Collapsed;
-                    LabEmptyTitle.Text = Lang.Text("Select.Instance.Hidden.EmptyTitle");
-                    LabEmptyContent.Text = Lang.Text("Select.Instance.Hidden.EmptyMessage");
-                    BtnEmptyDownload.Visibility = Visibility.Collapsed;
-                    PanVerSearchBox.Visibility = Visibility.Collapsed;
-                }
-                else
-                {
-                    // 普通模式下的搜索无结果
-                    PanVerSearchBox.Visibility = Visibility.Visible;
-                    PanEmpty.Visibility = Visibility.Collapsed;
-                    PanBack.Visibility = Visibility.Visible;
-                    PanEmptySearch.Visibility = Visibility.Visible;
-                    LabEmptySearchTitle.Text = Lang.Text("Select.Instance.EmptySearch.Title");
-                    LabEmptySearchContent.Text = string.IsNullOrWhiteSpace(searchText)
-                        ? Lang.Text("Select.Instance.Search.EmptyInput")
-                        : Lang.Text("Select.Instance.Search.NoResult", searchText);
-                }
+                LabEmptyTitle.Text = Lang.Text(showHidden ? "Select.Instance.Hidden.EmptyTitle" : "Select.Instance.Empty.Title");
+                LabEmptyContent.Text = showHidden
+                    ? Lang.Text("Select.Instance.Hidden.EmptyMessage")
+                    : "已有游戏可直接添加 .minecraft 文件夹，或从左侧导入整合包。";
             }
-            else
+            else if (!hasResults)
             {
-                PanBack.Visibility = Visibility.Visible;
-                PanEmpty.Visibility = Visibility.Collapsed;
-                PanEmptySearch.Visibility = Visibility.Collapsed;
-            } // 有结果时隐藏
+                LabEmptyTitle.Text = Lang.Text(showHidden ? "Select.Instance.Hidden.EmptySearchTitle" : "Select.Instance.EmptySearch.Title");
+                LabEmptyContent.Text = words.Length > 0
+                    ? Lang.Text(showHidden ? "Select.Instance.Search.NoHiddenResult" : "Select.Instance.Search.NoResult", searchText)
+                    : filter switch
+                    {
+                        1 => "点击实例旁的星标，即可在这里查看收藏。",
+                        2 => "当前文件夹下没有待补齐的实例。",
+                        3 => "当前文件夹下没有错误实例。",
+                        _ => Lang.Text("Select.Instance.Search.EmptyInput")
+                    };
+            }
         }
-
-
         catch (Exception ex)
         {
             ModBase.Log(
@@ -437,128 +443,260 @@ public partial class PageSelectRight
         }
     }
 
-    public static MyListItem McVersionListItem(McInstance mcInstance)
+    internal static bool IsIncomplete(McInstance instance) =>
+        instance.Desc?.StartsWith(ModpackInstallStatus.IncompleteLabel, StringComparison.Ordinal) == true;
+
+    internal static string InstanceDescription(McInstance instance)
     {
-        var newItem = new MyListItem
-        {
-            Title = mcInstance.Name, Info = mcInstance.Desc, Height = 42d, Tag = mcInstance, SnapsToDevicePixels = true,
-            Type = MyListItem.CheckType.Clickable
-        };
-        var instanceInfo = mcInstance.Info;
-        var tags = new List<string>();
-        tags.Add(instanceInfo.VanillaName);
-        if (instanceInfo.HasForge)
-            tags.Add("Forge " + instanceInfo.Forge);
-        else if (instanceInfo.HasNeoForge)
-            tags.Add("NeoForge " + instanceInfo.NeoForge);
-        else if (instanceInfo.HasCleanroom)
-            tags.Add("Cleanroom " + instanceInfo.Cleanroom);
-        else if (instanceInfo.HasLabyMod)
-            tags.Add("LabyMod " + instanceInfo.LabyMod);
-        else if (instanceInfo.HasQuilt)
-            tags.Add("Quilt " + instanceInfo.Quilt);
-        else if (instanceInfo.HasFabric) tags.Add("Fabric " + instanceInfo.Fabric);
-        if (instanceInfo.HasLiteLoader)
-            tags.Add("LiteLoader");
-        if (instanceInfo.HasOptiFine)
-            tags.Add("OptiFine " + instanceInfo.OptiFine);
-        newItem.Tags = tags;
+        if (instance.state == McInstanceState.Error)
+            return string.IsNullOrWhiteSpace(instance.Desc) ? Lang.Text("Select.Instance.Card.Error") : instance.Desc;
+
+        var info = instance.Info;
+        var parts = new List<string> { info.VanillaName };
+        if (info.HasNeoForge) parts.Add("NeoForge " + info.NeoForge);
+        else if (info.HasForge) parts.Add("Forge " + info.Forge);
+        else if (info.HasCleanroom) parts.Add("Cleanroom " + info.Cleanroom);
+        else if (instance.state == McInstanceState.LabyMod || info.HasLabyMod) parts.Add("LabyMod " + info.LabyMod);
+        else if (info.HasQuilt) parts.Add("Quilt " + info.Quilt);
+        else if (info.HasLegacyFabric) parts.Add("Legacy Fabric " + info.LegacyFabric);
+        else if (info.HasFabric) parts.Add("Fabric " + info.Fabric);
+        if (info.HasLiteLoader) parts.Add("LiteLoader");
+        if (info.HasOptiFine) parts.Add("OptiFine " + info.OptiFine);
+        if (parts.Count == 1)
+            parts.Add(instance.state switch
+            {
+                McInstanceState.Snapshot => "快照版",
+                McInstanceState.Old => Lang.Text("Select.Instance.Description.Old"),
+                McInstanceState.Fool => Lang.Text("Select.Instance.Card.AprilFools"),
+                _ => "原版"
+            });
+        return string.Join("  ·  ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+    }
+
+    // 自定义图标仍属于实例；将它叠放在类型插画上，不覆盖加载器标识。
+    internal static ImageSource? CustomLogo(McInstance instance)
+    {
         try
         {
-            if (mcInstance.Logo.EndsWith(@"PCL\Logo.png"))
-                newItem.Logo = mcInstance.PathInstance + @"PCL\Logo.png"; // 修复老版本中，存储的自定义 Logo 使用完整路径，导致移动后无法加载的 Bug
+            if (string.IsNullOrWhiteSpace(instance.Logo)) return null;
+            string path;
+            if (instance.Logo.EndsWith(@"PCL\Logo.png", StringComparison.OrdinalIgnoreCase))
+                path = Path.Combine(instance.PathInstance, "PCL", "Logo.png");
+            else if (States.Instance.IsLogoCustom[instance.PathInstance])
+                path = instance.Logo;
             else
-                newItem.Logo = mcInstance.Logo;
+                return null;
+            var bitmap = new MyBitmap(path);
+            using (bitmap.pic) return (ImageSource)bitmap;
         }
         catch (Exception ex)
         {
-            ModBase.Log(
-                ex,
-                Lang.Text("Select.Instance.Error.IconLoad"),
-                ModBase.LogLevel.Hint,
-                userSummary: Lang.Text("Select.Instance.Error.IconLoad"));
-            newItem.Logo = "pack://application:,,,/images/Blocks/RedstoneBlock.png";
+            ModBase.Log(ex, Lang.Text("Select.Instance.Error.IconLoad"), ModBase.LogLevel.Debug);
+            return null;
         }
-
-        newItem.ContentHandler = McVersionListContent;
-        return newItem;
     }
 
-    private static void McVersionListContent(MyListItem sender, EventArgs e)
+    public static MyListItem McVersionListItem(McInstance mcInstance)
     {
-        var version = (McInstance)sender.Tag;
-        // 注册点击事件
-        sender.Click += (a, b) => Item_Click((MyListItem)a, b);
-        // 图标按钮
-        var btnStar = new MyIconButton();
-        if (version.IsStar)
+        var error = mcInstance.state == McInstanceState.Error;
+        var incomplete = IsIncomplete(mcInstance);
+        var description = InstanceDescription(mcInstance);
+        var userNote = !error && !string.IsNullOrWhiteSpace(mcInstance.Desc);
+        var item = new MyListItem
         {
-            btnStar.ToolTip = Lang.Text("Select.Instance.Unfavorite");
-            ToolTipService.SetPlacement(btnStar, PlacementMode.Center);
-            ToolTipService.SetVerticalOffset(btnStar, 30d);
-            ToolTipService.SetHorizontalOffset(btnStar, 2d);
-            btnStar.LogoScale = 1.1d;
-            btnStar.SvgIcon = "lucide/heart-filled";
-        }
-        else
+            Title = mcInstance.Name, Info = description, Height = userNote ? 82 : 70,
+            FontSize = 15, PaddingLeft = 116, MinPaddingRight = 156, Tag = mcInstance,
+            Focusable = true, Cursor = Cursors.Hand,
+            SnapsToDevicePixels = true, Type = MyListItem.CheckType.Clickable,
+            ToolTip = new TextBlock
+            {
+                MaxWidth = 420, TextWrapping = TextWrapping.Wrap,
+                Text = mcInstance.Name + Environment.NewLine + description +
+                       (userNote ? Environment.NewLine + mcInstance.Desc : "")
+            }
+        };
+        ToolTipService.SetInitialShowDelay(item, 650);
+        System.Windows.Automation.AutomationProperties.SetName(item, mcInstance.Name + " " + description);
+        item.LabTitle.FontWeight = FontWeights.SemiBold;
+        item.LabInfo.Opacity = error ? 1 : .74;
+        if (error) item.LabInfo.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushRedDark");
+        if (userNote)
         {
-            btnStar.ToolTip = Lang.Text("Select.Instance.Favorite");
-            ToolTipService.SetPlacement(btnStar, PlacementMode.Center);
-            ToolTipService.SetVerticalOffset(btnStar, 30d);
-            ToolTipService.SetHorizontalOffset(btnStar, 2d);
-            btnStar.LogoScale = 1.1d;
-            btnStar.SvgIcon = "lucide/heart";
+            var note = new TextBlock
+            {
+                Text = mcInstance.Desc.ReplaceLineEndings(" "), FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis, IsHitTestVisible = false,
+                Margin = new Thickness(4, 1, 0, 0), VerticalAlignment = VerticalAlignment.Top
+            };
+            note.SetResourceReference(TextBlock.ForegroundProperty, incomplete ? "ColorBrushRedDark" : "ColorBrushGray2");
+            item.RowDefinitions[3].Height = new GridLength(28);
+            Grid.SetColumn(note, 4);
+            Grid.SetRow(note, 3);
+            item.Children.Add(note);
         }
 
-        btnStar.Click += (_, _) =>
+        var current = new Border
         {
-            States.Instance.Starred[version.PathInstance] = !version.IsStar;
+            CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(3, 0, 0, 0),
+            IsHitTestVisible = false
+        };
+        current.SetResourceReference(Border.BackgroundProperty, "ColorBrush8");
+        current.SetResourceReference(Border.BorderBrushProperty, "ColorBrush3");
+        Grid.SetColumnSpan(current, 6);
+        Grid.SetRowSpan(current, 4);
+        item.Children.Insert(0, current);
+
+        var art = new Border
+        {
+            Width = 102, Height = 48, CornerRadius = new CornerRadius(7),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false, Background = new ImageBrush(PigArtwork.For(mcInstance)) { Stretch = Stretch.UniformToFill }
+        };
+        RenderOptions.SetBitmapScalingMode(art, BitmapScalingMode.NearestNeighbor);
+        if (CustomLogo(mcInstance) is { } logo)
+        {
+            var badge = new Border
+            {
+                Width = 26, Height = 26, Padding = new Thickness(2), Margin = new Thickness(3),
+                CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom, Child = new Image { Source = logo }
+            };
+            badge.SetResourceReference(Border.BackgroundProperty, "ColorBrushWhite");
+            art.Child = badge;
+        }
+        Grid.SetColumn(art, 1);
+        Grid.SetRowSpan(art, 4);
+        item.Children.Add(art);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        Button ActionButton(string label, object content, double width)
+        {
+            var button = new Button
+            {
+                Height = 34, Width = width, Content = content, Padding = new Thickness(0), ToolTip = label
+            };
+            button.SetResourceReference(StyleProperty, "LibraryAction");
+            System.Windows.Automation.AutomationProperties.SetName(button, label + " " + mcInstance.Name);
+            actions.Children.Add(button);
+            return button;
+        }
+        var star = new System.Windows.Shapes.Path
+        {
+            Width = 16, Height = 16, Stretch = Stretch.Uniform, StrokeThickness = 1.45, StrokeLineJoin = PenLineJoin.Round,
+            Data = Geometry.Parse("M12 2.5 15.1 8.8 22 9.8 17 14.7 18.2 21.5 12 18.3 5.8 21.5 7 14.7 2 9.8 8.9 8.8Z")
+        };
+        star.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, mcInstance.IsStar ? "ColorBrush3" : "ColorBrushGray2");
+        if (mcInstance.IsStar) star.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ColorBrush3");
+        var favorite = ActionButton(Lang.Text(mcInstance.IsStar ? "Select.Instance.Unfavorite" : "Select.Instance.Favorite"), star, 34);
+        favorite.Click += (_, _) =>
+        {
+            States.Instance.Starred[mcInstance.PathInstance] = !mcInstance.IsStar;
             ModInstanceList.mcInstanceListForceRefresh = true;
             ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
                 ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\");
         };
-        var btnOpenFolder = new MyIconButton { LogoScale = 1.1d, SvgIcon = "lucide/folder-open" };
-        btnOpenFolder.ToolTip = Lang.Text("Select.Instance.OpenFolder");
-        ToolTipService.SetPlacement(btnOpenFolder, PlacementMode.Center);
-        ToolTipService.SetVerticalOffset(btnOpenFolder, 30d);
-        ToolTipService.SetHorizontalOffset(btnOpenFolder, 2d);
-        btnOpenFolder.Click += (_, _) => PageInstanceOverall.OpenVersionFolder(version);
-        var btnDel = new MyIconButton { LogoScale = 1.1d, SvgIcon = "lucide/trash-2" };
-        btnDel.ToolTip = Lang.Text("Common.Action.Delete");
-        ToolTipService.SetPlacement(btnDel, PlacementMode.Center);
-        ToolTipService.SetVerticalOffset(btnDel, 30d);
-        ToolTipService.SetHorizontalOffset(btnDel, 2d);
-        btnDel.Click += (_, _) => DeleteVersion(sender, version);
-        if (version.state != McInstanceState.Error)
+        var actionText = error ? Lang.Text("Common.Action.OpenFolder") : incomplete ? "定位清单" : Lang.Text("Main.Tab.Launch");
+        var primary = ActionButton(actionText, actionText, 78);
+        primary.Margin = new Thickness(2, 0, 2, 0);
+        primary.Click += (_, _) =>
         {
-            var btnCont = new MyIconButton { LogoScale = 1.1d, SvgIcon = "lucide/settings" };
-            btnCont.ToolTip = Lang.Text("Select.Instance.Settings");
-            ToolTipService.SetPlacement(btnCont, PlacementMode.Center);
-            ToolTipService.SetVerticalOffset(btnCont, 30d);
-            ToolTipService.SetHorizontalOffset(btnCont, 2d);
-            btnCont.Click += (_, _) =>
-            {
-                PageInstanceLeft.McInstance = version;
-                ModMain.frmMain.PageChange(FormMain.PageType.InstanceSetup);
-            };
-            sender.MouseRightButtonUp += (_, _) =>
-            {
-                PageInstanceLeft.McInstance = version;
-                ModMain.frmMain.PageChange(FormMain.PageType.InstanceSetup);
-            };
-            sender.Buttons = new[] { btnStar, btnOpenFolder, btnDel, btnCont };
-        }
-        else
+            if (error) PageInstanceOverall.OpenVersionFolder(mcInstance);
+            else if (incomplete) OpenInstallReport(mcInstance);
+            else LaunchInstance(mcInstance);
+        };
+        var ellipsis = new System.Windows.Shapes.Path
         {
-            var btnCont = new MyIconButton { LogoScale = 1.15d, SvgIcon = "lucide/folder-open" };
-            btnCont.ToolTip = Lang.Text("Common.Action.OpenFolder");
-            ToolTipService.SetPlacement(btnCont, PlacementMode.Center);
-            ToolTipService.SetVerticalOffset(btnCont, 30d);
-            ToolTipService.SetHorizontalOffset(btnCont, 2d);
-            btnCont.Click += (_, _) => PageInstanceOverall.OpenVersionFolder(version);
-            sender.MouseRightButtonUp += (_, _) => PageInstanceOverall.OpenVersionFolder(version);
-            sender.Buttons = new[] { btnStar, btnOpenFolder, btnDel, btnCont };
+            Data = Geometry.Parse("M0,2 A1.6,1.6 0 1 0 3.2,2 A1.6,1.6 0 1 0 0,2 M6,2 A1.6,1.6 0 1 0 9.2,2 A1.6,1.6 0 1 0 6,2 M12,2 A1.6,1.6 0 1 0 15.2,2 A1.6,1.6 0 1 0 12,2")
+        };
+        ellipsis.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ColorBrushGray2");
+        var more = ActionButton("更多操作", ellipsis, 34);
+        void OpenMenu()
+        {
+            // 让菜单先处理 Esc，避免主窗口退回首页后菜单仍然悬浮。
+            var menu = new ContextMenu { PlacementTarget = more, Placement = PlacementMode.Bottom, Focusable = true };
+            void Add(string title, string icon, Action action)
+            {
+                var entry = new MyMenuItem { Header = title, SvgIcon = icon };
+                entry.Click += (_, _) => action();
+                menu.Items.Add(entry);
+            }
+            if (!error)
+            {
+                Add(Lang.Text("Select.Instance.Settings"), "lucide/settings", () => OpenSettings(mcInstance));
+                if (incomplete)
+                    Add(Lang.Text("Launch.Home.Button.Launch"), "lucide/play", () => LaunchInstance(mcInstance));
+            }
+            Add(Lang.Text("Select.Instance.OpenFolder"), "lucide/folder-open", () => PageInstanceOverall.OpenVersionFolder(mcInstance));
+            menu.Items.Add(new Separator());
+            Add(Lang.Text("Common.Action.Delete"), "lucide/trash-2", () => DeleteVersion(item, mcInstance));
+            menu.IsOpen = true;
         }
+        more.Click += (_, _) => OpenMenu();
+        Grid.SetColumn(actions, 5);
+        Grid.SetRowSpan(actions, 4);
+        item.Children.Add(actions);
+        item.Loaded += (_, _) =>
+        {
+            var selected = mcInstance == ModInstanceList.McMcInstanceSelected;
+            current.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            primary.SetResourceReference(StyleProperty, selected ? "LibraryPrimary" : "LibrarySecondary");
+        };
+        item.Click += (_, e) => Item_Click(item, e);
+        item.KeyDown += (_, e) =>
+        {
+            if (!item.IsKeyboardFocused) return;
+            if (e.Key is Key.Enter or Key.Space) Item_Click(item, e);
+            else if (e.Key == Key.Apps || ((e.Key == Key.F10 || e.SystemKey == Key.F10) &&
+                                          Keyboard.Modifiers == ModifierKeys.Shift)) OpenMenu();
+            else return;
+            e.Handled = true;
+        };
+        item.MouseRightButtonUp += (_, _) =>
+        {
+            if (error) PageInstanceOverall.OpenVersionFolder(mcInstance);
+            else OpenSettings(mcInstance);
+        };
+        return item;
+    }
+
+    private static void OpenSettings(McInstance instance)
+    {
+        PageInstanceLeft.McInstance = instance;
+        ModMain.frmMain.PageChange(FormMain.PageType.InstanceSetup);
+    }
+
+    internal static void OpenInstallReport(McInstance instance)
+    {
+        var folder = Path.Combine(instance.PathInstance, "PCL");
+        var report = Path.Combine(folder, ModpackInstallStatus.ManualDownloadReportName);
+        if (!File.Exists(report)) report = Path.Combine(folder, ModpackInstallStatus.FailureReportName);
+        if (File.Exists(report)) ModBase.OpenExplorer(report);
+        else PageInstanceOverall.OpenVersionFolder(instance);
+    }
+
+    internal static void LaunchInstance(McInstance instance)
+    {
+        if (ModLaunch.mcLaunchLoader.State == ModBase.LoadState.Loading)
+        {
+            HintService.Hint(Lang.Text("Minecraft.Launch.Error.AlreadyLaunching"), HintType.Error);
+            return;
+        }
+        if (File.Exists(Path.Combine(instance.PathInstance, ".pclignore")))
+        {
+            HintService.Hint(Lang.Text("Launch.Home.Instance.InstallingCannotLaunch"), HintType.Error);
+            return;
+        }
+        if (ProfileService.Current is null)
+        {
+            ModMain.frmMain.ShowAccountPanel();
+            return;
+        }
+        if (ModLaunch.McLaunchStart(new ModLaunch.McLaunchOptions { instance = instance }))
+            ModMain.frmMain.PageChange(FormMain.PageType.Launch);
     }
 
     #endregion
@@ -586,7 +724,7 @@ public partial class PageSelectRight
         }
     }
 
-    private void BtnDownload_Click(object sender, MouseButtonEventArgs e)
+    private void BtnDownload_Click(object sender, RoutedEventArgs e)
     {
         ModMain.frmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadInstall);
     }
@@ -635,7 +773,8 @@ public partial class PageSelectRight
             }
 
             // 从 UI 中移除
-            if (mcInstance.displayType == McInstanceCardType.Hidden || !mcInstance.IsStar)
+            if ((mcInstance.displayType == McInstanceCardType.Hidden || !mcInstance.IsStar) &&
+                ModMain.frmSelectRight?.BtnReset.Visibility != Visibility.Visible)
             {
                 // 仅出现在当前卡片
                 var parent = (StackPanel)item.Parent;
@@ -643,8 +782,8 @@ public partial class PageSelectRight
                 {
                     // 删除后还有剩
                     var card = (MyCard)parent.Parent;
-                    card.Title = card.Title.Replace(Lang.Number(parent.Children.Count - 1, "N0"),
-                        Lang.Number(parent.Children.Count - 2, "N0")); // 有一个占位符
+                    card.Title = card.Title.Replace($"({Lang.Number(parent.Children.Count - 1, "N0")})",
+                        $"({Lang.Number(parent.Children.Count - 2, "N0")})"); // 有一个占位符
                     parent.Children.Remove(item);
                     if (ModInstanceList.McMcInstanceSelected is not null && (mcInstance.PathInstance ?? "") ==
                         (ModInstanceList.McMcInstanceSelected.PathInstance ?? ""))
@@ -662,7 +801,7 @@ public partial class PageSelectRight
             }
             else
             {
-                // 同时出现在当前卡片与收藏夹
+                // 刷新收藏分组与筛选后的匹配数量。
                 ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
                     ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\");
             }
@@ -683,14 +822,10 @@ public partial class PageSelectRight
 
     public void BtnEmptyDownload_Loaded()
     {
-        var newVisibility = (Config.Preference.Hide.PageDownload && !PageSetupUI.HiddenForceShow) || showHidden
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-        if (BtnEmptyDownload.Visibility != newVisibility)
-        {
-            BtnEmptyDownload.Visibility = newVisibility;
-            PanLoad.TriggerForceResize();
-        }
+        var allowDownload = (!Config.Preference.Hide.PageDownload || PageSetupUI.HiddenForceShow) && !showHidden;
+        var emptyFolder = FilterBar.Visibility == Visibility.Collapsed;
+        BtnNewInstance.Visibility = allowDownload && !emptyFolder ? Visibility.Visible : Visibility.Collapsed;
+        BtnEmptyDownload.Visibility = allowDownload && emptyFolder ? Visibility.Visible : Visibility.Collapsed;
     }
 
     #endregion

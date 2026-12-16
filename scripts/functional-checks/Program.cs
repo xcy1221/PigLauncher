@@ -19,13 +19,20 @@ internal static partial class Checks
     {
         Root = Environment.GetEnvironmentVariable("PIGLAUNCHER_TEST_ROOT")
             ?? throw new InvalidOperationException("An isolated run root is required");
-        var app = new System.Windows.Application();
+        var checkUi = args.Contains("--ui-only");
+        var app = checkUi ? new PCL.Application() : new System.Windows.Application();
+        if (app is PCL.Application launcher) launcher.InitializeComponent();
         app.Resources.MergedDictionaries.Add(new System.Windows.ResourceDictionary
         {
             Source = new Uri("/PCL.Core;component/App/Localization/Languages/zh-CN.xaml", UriKind.Relative)
         });
         var config = new ConfigService();
         config.StartAsync().GetAwaiter().GetResult();
+        if (checkUi)
+        {
+            UiChecks();
+            return Finish();
+        }
         if (args.Contains("--modpack-only"))
         {
             ModpackChecks();
@@ -225,7 +232,13 @@ internal static partial class Checks
     private static void Require(bool condition) { if (!condition) throw new Exception("Assertion failed"); }
     private static void Run(string name, Action test)
     {
-        try { test(); Record(name, "pass", "Launcher engine/storage invocation; not a UI acceptance test"); }
+        try
+        {
+            test();
+            Record(name, "pass", name.StartsWith("ui-", StringComparison.Ordinal)
+                ? "Isolated WPF resource and offscreen UI checks"
+                : "Launcher engine/storage invocation; not a UI acceptance test");
+        }
         catch (Exception ex) { Failures++; Record(name, "fail", ex.ToString()); }
     }
     private static void Record(string name, string status, string detail)

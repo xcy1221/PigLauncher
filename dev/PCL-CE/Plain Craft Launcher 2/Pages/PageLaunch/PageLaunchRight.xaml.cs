@@ -26,11 +26,24 @@ public partial class PageLaunchRight : IRefreshable
         };
         Loaded += (_, _) => Init();
         Loaded += (_, _) => Refresh();
+        SizeChanged += (_, _) => ResizeHome();
         Unloaded += (_, _) => _DisposeHomepageLiveWatcher();
     }
 
+    private void ResizeHome()
+    {
+        var side = Math.Clamp(Math.Round(ActualWidth * .03), 16, 36);
+        PanMain.Margin = new Thickness(side, 0, side, 0);
+        Home.Resize(ActualWidth - side * 2, ActualHeight);
+    }
+
+    internal void RefreshHome() => Home.RefreshHome();
+    internal void OpenInstancePicker() => Home.OpenPicker();
+
     private void Init()
     {
+        ResizeHome();
+        RefreshHome();
         PanBack.ScrollToHome();
         PanScroll = PanBack; // 不知道为啥不能在 XAML 设置
         PanLog.Visibility = ModBase.modeDebug ? Visibility.Visible : Visibility.Collapsed;
@@ -412,6 +425,7 @@ public partial class PageLaunchRight : IRefreshable
     /// </summary>
     public void ForceRefresh()
     {
+        RefreshHome();
         ModBase.Log("[Page] 要求强制刷新主页");
         ClearCache();
         // 实际的刷新

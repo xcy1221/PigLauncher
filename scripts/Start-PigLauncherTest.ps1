@@ -1,13 +1,52 @@
 ﻿#requires -Version 5.1
-param([string]$RunId = (Get-Date -Format 'yyyyMMdd-HHmmss'))
+param(
+    [string]$RunId = (Get-Date -Format 'yyyyMMdd-HHmmss'),
+    [switch]$UseDevBuild,
+    [ValidatePattern('^\d{8}-\d{6}$')]
+    [string]$BuildId
+)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testsRoot = Join-Path $projectRoot '.local\functional-tests'
 if ($RunId -notmatch '^[a-zA-Z0-9_-]+$') { throw '运行编号只能包含字母、数字、下划线和连字符。' }
 $runRoot = [IO.Path]::GetFullPath((Join-Path $testsRoot $RunId))
-$distribution = Join-Path $projectRoot 'dev\PigLauncher'
-if (!(Test-Path -LiteralPath (Join-Path $distribution 'PigLauncher.exe'))) { throw '缺少 dev\PigLauncher 构建。' }
 if (Test-Path -LiteralPath $runRoot) { throw '运行目录已存在，请使用新的编号。' }
+
+# 仅在当前源码版本的打包目录中寻找成品，避免选到其他版本或构建中间文件。
+$package = $null
+if ($BuildId -and $UseDevBuild) { throw '本地构建编号和开发版不能同时指定。' }
+if (!$UseDevBuild) {
+    $version = & (Join-Path $PSScriptRoot 'Get-ReleaseVersion.ps1')
+    $releaseRoot = Join-Path $projectRoot ".local\releases\$($version.Tag)-win-x64"
+    if (Test-Path -LiteralPath $releaseRoot -PathType Container) {
+        $package = Get-ChildItem -LiteralPath $releaseRoot -Directory |
+            Where-Object {
+                $_.Name -match '^\d{8}-\d{6}$' -and (!$BuildId -or $_.Name -eq $BuildId) -and
+                    (Test-Path -LiteralPath (Join-Path $_.FullName 'release\PigLauncher.exe') -PathType Leaf)
+            } |
+            Sort-Object Name -Descending | Select-Object -First 1
+    }
+    if ($BuildId -and !$package) { throw "未找到当前版本的本地构建 $BuildId，请核对 $releaseRoot。" }
+}
+if ($package) {
+    $distribution = Join-Path $package.FullName 'release'
+    $checksum = Join-Path $distribution 'SHA256SUMS.txt'
+    if (!(Test-Path -LiteralPath $checksum -PathType Leaf) -or
+        (Get-Content -LiteralPath $checksum -Raw) -notmatch '\A([a-fA-F0-9]{64})[ \t]+PigLauncher\.exe\s*\z') {
+        throw "本地包缺少有效的校验文件，请重新打包。$checksum"
+    }
+    $expectedHash = $Matches[1]
+} else {
+    $distribution = Join-Path $projectRoot 'dev\PigLauncher'
+    if (!(Test-Path -LiteralPath (Join-Path $distribution 'PigLauncher.exe') -PathType Leaf)) {
+        throw '未找到可测试的构建。请先用 PowerShell 7 运行 scripts\New-ReleasePackage.ps1，或准备 dev\PigLauncher 开发版。'
+    }
+    if (!$UseDevBuild) { Write-Warning '未找到当前版本的本地包，将使用 dev\PigLauncher，界面可能较旧。' }
+}
+$sourceExe = Join-Path $distribution 'PigLauncher.exe'
+$buildVersion = (Get-Item -LiteralPath $sourceExe).VersionInfo.ProductVersion
+Write-Host "测试版本 $buildVersion`n来源 $sourceExe"
+Write-Host '正在记录测试前状态。测试使用独立数据，不会载入日常账号和游戏实例。'
 New-Item -ItemType Directory -Path $runRoot | Out-Null
 $evidence = New-Item -ItemType Directory -Path (Join-Path $runRoot 'evidence')
 
@@ -21,7 +60,7 @@ function Get-ProtectedState {
     )
     $localPathsFile = Join-Path $projectRoot '.local/protected-test-paths.json'
     if (Test-Path -LiteralPath $localPathsFile) {
-        $protectedPaths += @(Get-Content -LiteralPath $localPathsFile -Raw | ConvertFrom-Json)
+        $protectedPaths += @(Get-Content -LiteralPath $localPathsFile -Raw -Encoding UTF8 | ConvertFrom-Json)
     }
     $files = foreach ($path in $protectedPaths) {
         [pscustomobject]@{
@@ -42,9 +81,19 @@ function Get-ProtectedState {
 
 $before = Get-ProtectedState
 $before | Set-Content (Join-Path $evidence 'before.json')
+$process = $null
 try {
     foreach ($name in @('app','temp','config')) { New-Item -ItemType Directory -Path (Join-Path $runRoot $name) | Out-Null }
-    Copy-Item -Path (Join-Path $distribution '*') -Destination (Join-Path $runRoot 'app') -Recurse
+    $testExe = Join-Path $runRoot 'app\PigLauncher.exe'
+    if ($package) {
+        Copy-Item -LiteralPath $sourceExe -Destination $testExe
+        if ((Get-FileHash -LiteralPath $testExe -Algorithm SHA256).Hash -ne $expectedHash) {
+            throw "本地包的 SHA-256 校验失败，已停止启动。$sourceExe"
+        }
+    } else {
+        Copy-Item -Path (Join-Path $distribution '*') -Destination (Join-Path $runRoot 'app') -Recurse
+    }
+    @("Version=$buildVersion", "Source=$sourceExe") | Set-Content (Join-Path $evidence 'build.txt') -Encoding UTF8
     $serviceConfigPath = Join-Path $projectRoot '.local\service-config.json'
     if (Test-Path -LiteralPath $serviceConfigPath) {
         $services = [IO.File]::ReadAllText($serviceConfigPath) | ConvertFrom-Json
@@ -63,7 +112,7 @@ try {
     $testConfig = @{ SystemEula = $true; SystemTelemetry = $false; SystemNetEnableDoH = $false } | ConvertTo-Json
     [IO.File]::WriteAllText((Join-Path $runRoot 'config\config.v1.json'), $testConfig, [Text.UTF8Encoding]::new($false))
     $start = [Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = Join-Path $runRoot 'app\PigLauncher.exe'
+    $start.FileName = $testExe
     $start.WorkingDirectory = Join-Path $runRoot 'app'
     $start.UseShellExecute = $false
     $start.EnvironmentVariables['PIGLAUNCHER_TEST_ROOT'] = $runRoot
@@ -87,8 +136,10 @@ try {
     $process.Id | Set-Content (Join-Path $evidence 'launcher.pid')
     $process.WaitForExit()
     $process.ExitCode | Set-Content (Join-Path $evidence 'exit-code.txt')
+    if ($process.ExitCode -ne 0) { throw "启动器异常退出，退出码 $($process.ExitCode)。请查看 $evidence" }
 }
 finally {
+    Write-Host '正在清理测试目录并核对保护状态，请等待脚本结束。'
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
     $logs = Join-Path $runRoot 'app\PCL\Log'
     if (Test-Path -LiteralPath $logs) { Copy-Item -LiteralPath $logs -Destination (Join-Path $evidence 'launcher-logs') -Recurse }
@@ -105,4 +156,5 @@ finally {
     @{ ProtectedStateUnchanged = ($before -ceq $after); Remaining = @(Get-ChildItem -LiteralPath $runRoot | Select-Object -ExpandProperty Name) } |
         ConvertTo-Json | Set-Content (Join-Path $evidence 'cleanup.json')
     if ($before -cne $after) { Write-Warning '保护目录或设置有变化，详见 before.json / after.json；脚本不会覆盖真实用户数据。' }
+    Write-Host "测试记录已保存至 $evidence"
 }
