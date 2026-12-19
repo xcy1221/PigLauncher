@@ -2,9 +2,9 @@
 
 基于 PCL CE 维护的 Minecraft Java 版 Windows 启动器。
 
-[下载预览版](https://github.com/xcy1221/PigLauncher/releases/tag/v0.1.0-preview.3) · [版本说明](releases/0.1.0-preview.3.md) · [问题反馈](https://github.com/xcy1221/PigLauncher/issues)
+[下载预览版](https://github.com/xcy1221/PigLauncher/releases/tag/v0.1.0-preview.4) · [版本说明](releases/0.1.0-preview.4.md) · [问题反馈](https://github.com/xcy1221/PigLauncher/issues)
 
-**升级提示**　下文介绍 [preview.4](releases/0.1.0-preview.4.md) 的[实例迁移](#配置迁移与目录布局)与[首次启动](#首次启动)。请把 EXE 放在本地可写目录，缺少兼容的 .NET 10 桌面运行库时需要下载约 73 MiB。想保留原存档，请先备份，再选「复制到新目录」。
+**升级提示**　本版 Windows x64 程序约 28.48 MiB。详见[实例迁移](#配置迁移与目录布局)与[首次启动](#首次启动)。请把 EXE 放在本地可写目录，缺少兼容的 .NET 10 桌面运行库时需要下载约 73 MiB。想保留原存档，请先备份，再选「复制到新目录」。
 
 [下载与运行](#下载与运行) · [复制已有实例](#跨目录迁移) · [迁移内容与实际路径](#迁移内容与实际路径) · [继续与撤销](#继续与撤销) · [从源码构建](#从源码构建)
 

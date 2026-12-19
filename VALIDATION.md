@@ -6,6 +6,21 @@
 
 [首次构建](https://github.com/xcy1221/PigLauncher/actions/runs/50502039805)已通过服务配置、打包和隔离启动检查，但 PowerShell 的 `Object[]` 无法匹配 `AppendAllLines` 对字符串列表的要求，未创建草稿。改由工作流读取本轮输出路径，保留原标签和程序源码。
 
+### 2026-12-19 发布核验
+
+[公开预览版](https://github.com/xcy1221/PigLauncher/releases/tag/v0.1.0-preview.4)于北京时间 2026-12-19 23:10 发布。[Actions 构建 50502518098](https://github.com/xcy1221/PigLauncher/actions/runs/50502518098) 使用 [main 上的工作流修复](https://github.com/xcy1221/PigLauncher/commit/58c7712fdc2fac61985adc87ebada486886ed7bc)，检出标签 `v0.1.0-preview.4` 的[源码提交 0da90ea](https://github.com/xcy1221/PigLauncher/commit/0da90ea078e71eb59f14c7af20f69611eb30921f)。首次同步在新建草稿后未查到唯一 ID。核对空草稿后，[第 2 次运行](https://github.com/xcy1221/PigLauncher/actions/runs/50502518098/attempts/2)完成全部检查并上传两个附件。标签未移动。
+
+| Windows x64 附件 | 附件 ID | 字节 | SHA-256 |
+|---|---:|---:|---|
+| [PigLauncher.exe](https://github.com/xcy1221/PigLauncher/releases/download/v0.1.0-preview.4/PigLauncher.exe) | 906453944 | 29,858,304 | `e373b1452f64dcd5157f106929ec7cdcb64f40b0d79fb41b2830960a01d29abf` |
+| [SHA256SUMS.txt](https://github.com/xcy1221/PigLauncher/releases/download/v0.1.0-preview.4/SHA256SUMS.txt) | 906453941 | 83 | `0ba4b8253e2d69ad32d70f454719acbb6f2ad59d6f340dd1c3e3a1f589a20438` |
+
+- **发布包**　Actions 核验了服务配置、源码提交、主窗口、Demo 实例识别及正常退出，主窗口出现用时 6,211 毫秒。下载草稿附件后复算两个哈希，与 GitHub 的 `digest` 一致，清单只含一条匹配的 EXE 记录。静态核对两个包各 77 项内嵌文件，均符合各自的清单。75 项完全相同，差异为 `PCL.Core.dll` 和 `Plain Craft Launcher 2.dll`。本地候选与 CI 的源码提交元数据不同，发布版还包含服务配置。
+- **公开页**　核对预览标记及发布前后的附件 ID、大小和摘要。两个公开下载链接均返回 HTTP 200，复算与草稿一致。三个图片链接指向标签源码提交，原图与公开图片逐一核对一致。截图按目录选择、批量挑选、单独选择世界排列，默认收起，下载、更新内容及验证范围直接可见。
+- **流程回归**　模拟单一构建目录和混入多个构建目录。为后续版本补充新建草稿后列表暂空时的重试，模拟已有草稿、立即可见、延后可见、多个结果、API 错误和持续为空六种场景均通过。
+
+以下 Win Docker 功能和界面实测使用无凭据候选包。未在本轮执行发布包的真实账号授权、在线资源下载或游戏启动。
+
 ## 当前开发构建
 
 preview.4 本地构建 `20261219-223948` 不含服务凭据，Windows x64 单文件为 29,853,696 字节，SHA-256 为 `15e338d78700e0f2ffa4767c8ff483f41f098b746089f45415448124781f68ba`。版本核对与打包通过。正式发布附件请使用同一 Release 中的校验文件。
@@ -356,7 +371,7 @@ try {
 ## 仍需实际场景验证
 
 - 在 Win Docker 中用真实整合包的隔离副本验证跨物理磁盘复制、混用共享和独立存档、复制期间有外部程序写入，以及迁入后启动游戏和读取世界。
-- 在通过系统安装程序部署 .NET 桌面运行库的环境中验证注册表自动识别，并在新打包流程下验证线上 CI 和发布附件。
+- 在通过系统安装程序部署 .NET 桌面运行库的环境中验证注册表自动识别。
 - 完整登录、重启后账号恢复、令牌刷新和正版服务器认证。
 - 各加载器和整合包的完整安装、手动补齐、取消与恢复。
 - 不同网络、显示器、缩放比例和主题下的表现。

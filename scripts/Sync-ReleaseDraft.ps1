@@ -82,7 +82,12 @@ function Rename-DraftAsset($Asset, $Name) {
 $ids = @(Find-ReleaseId)
 if (!$ids.Count) {
     Invoke-ReleaseGh release create $Tag --draft --verify-tag "--prerelease=$prerelease" --title $title --notes-file $bodyFile
-    $ids = @(Find-ReleaseId)
+    # 新建草稿可能稍后才出现在列表中。只重试空结果，不重复创建或忽略 API 错误。
+    foreach ($delay in 0, 1, 2, 4, 8) {
+        if ($delay) { Start-Sleep -Seconds $delay }
+        $ids = @(Find-ReleaseId)
+        if ($ids.Count) { break }
+    }
 }
 if ($ids.Count -ne 1) { throw '未找到唯一的目标 Release。' }
 $releaseId = [long]$ids[0]
