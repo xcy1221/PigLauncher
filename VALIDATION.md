@@ -2,6 +2,10 @@
 
 文档与 Win Docker 验证更新于 2026-12-19。
 
+## 0.1.0-preview.4 构建记录
+
+[首次构建](https://github.com/xcy1221/PigLauncher/actions/runs/50502039805)已通过服务配置、打包和隔离启动检查，但 PowerShell 的 `Object[]` 无法匹配 `AppendAllLines` 对字符串列表的要求，未创建草稿。改由工作流读取本轮输出路径，保留原标签和程序源码。
+
 ## 当前开发构建
 
 preview.4 本地构建 `20261219-223948` 不含服务凭据，Windows x64 单文件为 29,853,696 字节，SHA-256 为 `15e338d78700e0f2ffa4767c8ff483f41f098b746089f45415448124781f68ba`。版本核对与打包通过。正式发布附件请使用同一 Release 中的校验文件。

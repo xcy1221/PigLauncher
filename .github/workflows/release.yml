@@ -43,7 +43,19 @@ jobs:
         env:
           PCL_MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
           PCL_CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: ./scripts/New-ReleasePackage.ps1 -UseSystemDotnet -VerifyStartup -EmbedServiceCredentials -ExpectedTag $env:RELEASE_TAG
+        run: |
+          # 由工作流负责输出附件路径，避免旧标签的打包脚本再次写入。
+          $outputFile = $env:GITHUB_OUTPUT
+          $env:GITHUB_OUTPUT = $null
+          ./scripts/New-ReleasePackage.ps1 -UseSystemDotnet -VerifyStartup -EmbedServiceCredentials -ExpectedTag $env:RELEASE_TAG
+          $root = ".local/releases/$($env:RELEASE_TAG)-win-x64"
+          $builds = @(Get-ChildItem -LiteralPath $root -Directory)
+          if ($builds.Count -ne 1) { throw '干净检出后应只有一个本次构建目录。' }
+          $dir = Join-Path $builds[0].FullName 'release'
+          $exe = Get-Item -LiteralPath (Join-Path $dir 'PigLauncher.exe') -ErrorAction Stop
+          $checksum = Get-Item -LiteralPath (Join-Path $dir 'SHA256SUMS.txt') -ErrorAction Stop
+          @("exe_path=$($exe.FullName)", "checksum_path=$($checksum.FullName)") |
+            Add-Content -LiteralPath $outputFile -Encoding utf8NoBOM
 
       - name: Save build artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

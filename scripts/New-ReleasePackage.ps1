@@ -85,10 +85,4 @@ try {
 }
 
 [IO.Directory]::Move($staging, $packageRoot)
-$exePath = Join-Path $packageRoot 'PigLauncher.exe'
-$checksumPath = Join-Path $packageRoot 'SHA256SUMS.txt'
 Write-Output "Release: $packageRoot"
-if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_OUTPUT) {
-    $outputs = @("exe_path=$exePath", "checksum_path=$checksumPath", "version=$version")
-    [IO.File]::AppendAllLines($env:GITHUB_OUTPUT, $outputs, [Text.UTF8Encoding]::new($false))
-}
