@@ -257,11 +257,12 @@ public partial class PageSetupLauncherMisc
     private void StopUsingPClCeCore(bool removeMcResources)
     {
         // 删除 MC 文件夹内的 PCL CE 配置
-        if (removeMcResources && States.Game.Folders != "")
+        if (removeMcResources && GameDirectories.Folders != "")
         {
-            foreach (var path in States.Game.Folders.Split('|'))
+            foreach (var path in GameDirectories.Folders.Split('|'))
             {
                 var realPath = path.Split('>')[1];
+                if (!GameDirectories.Allowed(realPath)) continue;
                 Delete([Path.Combine(realPath, "PCL.ini")]);
 
                 var versionsPath = Path.Combine(realPath, "versions");

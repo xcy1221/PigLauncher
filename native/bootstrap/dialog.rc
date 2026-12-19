@@ -1,0 +1,16 @@
+// 与 PigLauncher.exe 共用图标和 DPI 感知清单。
+100 DIALOGEX 0, 0, 312, 148
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "猪咪启动器"
+FONT 9, "Microsoft YaHei UI"
+BEGIN
+    ICON            1, -1, 14, 14, 22, 22
+    LTEXT           "正在准备猪咪启动器", 101, 47, 13, 251, 18
+    LTEXT           "将微软 .NET 10 桌面运行库保存在 .piglauncher 中", -1, 47, 33, 252, 14
+    LTEXT           "正在检查本地组件", 102, 14, 58, 284, 14, SS_PATHELLIPSIS
+    CONTROL         "", 103, "msctls_progress32", WS_CHILD | WS_VISIBLE | PBS_SMOOTH, 14, 75, 284, 8
+    LTEXT           "", 104, 14, 89, 284, 16
+    CONTROL         "", -1, "Static", SS_ETCHEDHORZ, 0, 109, 312, 1
+    PUSHBUTTON      "暂停", 105, 185, 117, 53, 20
+    PUSHBUTTON      "取消", IDCANCEL, 245, 117, 53, 20
+END

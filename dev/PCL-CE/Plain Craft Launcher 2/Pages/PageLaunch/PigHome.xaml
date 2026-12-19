@@ -306,6 +306,7 @@
             </Popup>
             <Grid Name="Strip" Height="52">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Name="Migrate" Visibility="Collapsed" Style="{StaticResource Link}" Click="Migrate_Click" Content="迁移配置与版本" />
                     <Button Name="Create" Style="{StaticResource Link}" Click="Create_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M1 7H13M7 1V13" StrokeThickness="1.5" Stroke="{Binding Foreground, ElementName=Create}" />

@@ -28,6 +28,9 @@ public partial class PageSpeedRight
             ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void TransferHistory_Click(object sender, MouseButtonEventArgs e) =>
+        LauncherMigrationDialog.Show(history: true);
+
     private void Browse_Click(object sender, MouseButtonEventArgs e)
     {
         if (Config.Preference.Hide.PageDownload && !PageSetupUI.HiddenForceShow) return;

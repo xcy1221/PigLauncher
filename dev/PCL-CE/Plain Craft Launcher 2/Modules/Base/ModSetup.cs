@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.IO;
+using System.Net;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -23,9 +24,9 @@ public class ModSetup
         // === Launch ===
         Config.Launch.MemoryAllocationModeConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
             e => LaunchRamType((int)e.Value!)));
-        States.Game.SelectedFolderConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
+        States.Game.SelectedFolderConfig.Observe(new ConfigObserver(ConfigEvent.Update,
             e => LaunchFolderSelect((string)(e.Value ?? ""))));
-        States.Game.SelectedInstanceConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
+        States.Game.SelectedInstanceConfig.Observe(new ConfigObserver(ConfigEvent.Update,
             e => LaunchInstanceSelect((string)(e.Value ?? ""))));
 
         // === Tool ===
@@ -174,14 +175,17 @@ public class ModSetup
     // 切换选择
     public static void LaunchInstanceSelect(string value)
     {
+        if (!GameDirectories.Allowed(ModFolder.mcFolderSelected)) return;
         ModBase.Log("[Setup] 当前选择的 Minecraft 版本：" + value);
         ModBase.WriteIni(ModFolder.mcFolderSelected + "PCL.ini", "Version", value);
     }
 
     public static void LaunchFolderSelect(string value)
     {
-        ModBase.Log("[Setup] 当前选择的 Minecraft 文件夹：" + value.Replace("$", ModBase.exePath));
-        ModFolder.mcFolderSelected = value.Replace("$", ModBase.exePath);
+        var path = GameDirectories.Expand(value);
+        if (!GameDirectories.Allowed(path)) return;
+        ModBase.Log("[Setup] 当前选择的 Minecraft 文件夹：" + path);
+        ModFolder.mcFolderSelected = path;
     }
 
     // 游戏内存
@@ -553,7 +557,7 @@ public class ModSetup
 
                 try
                 {
-                    ModMain.frmMain.ImageTitleLogo.Source = ModBase.exePath + @"PCL\Logo.png";
+                    ModMain.frmMain.ImageTitleLogo.Source = Path.Combine(Paths.Data, "Logo.png");
                 }
                 catch (Exception ex)
                 {

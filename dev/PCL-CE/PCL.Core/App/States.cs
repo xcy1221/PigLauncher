@@ -155,9 +155,16 @@ public static partial class States
         [ConfigItem<string>("LaunchFolderSelect", "", ConfigSource.Local)] public partial string SelectedFolder { get; set; }
 
         /// <summary>
-        /// 所有文件夹。
+        /// 本份启动器已接入的游戏目录。旧共享配置中的同名键仅供用户选择来源。
         /// </summary>
-        [ConfigItem<string>("LaunchFolders", "")] public partial string Folders { get; set; }
+        [ConfigItem<string>("LaunchFolders", "", ConfigSource.Local)] public partial string Folders { get; set; }
+
+        /// <summary>
+        /// 本地目录列表已初始化，只有列表中的目录才允许加载。
+        /// </summary>
+        [ConfigItem<bool>("PigFolderChoiceMade", false, ConfigSource.Local)] public partial bool FolderChoiceMade { get; set; }
+        [ConfigItem<string>("PigFolderHome", "", ConfigSource.Local)] public partial string FolderHome { get; set; }
+        [ConfigItem<bool>("PigHistoryReviewed", false, ConfigSource.Local)] public partial bool HistoryReviewed { get; set; }
 
         /// <summary>
         /// 已知所有 Java 实例。

@@ -16,7 +16,7 @@ public static class Secrets
 
     private static string ReadMicrosoftClientId()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "service-config.json");
+        var path = Path.Combine(Basics.ExecutableDirectory, "service-config.json");
         if (File.Exists(path))
         {
             try
@@ -44,7 +44,7 @@ public static class Secrets
     {
         get
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "service-config.json");
+            var path = Path.Combine(Basics.ExecutableDirectory, "service-config.json");
             if (File.Exists(path))
             {
                 try

@@ -1,7 +1,7 @@
 
 PCL CE is a community-derived version of PCL developed by PCL-Community.
 
-Create a hints.txt file in the PCL folder to customize the "Did You Know" content. Make sure the encoding is UTF-8!
+Create a hints.txt file in the .piglauncher folder to customize the "Did You Know" content. Make sure the encoding is UTF-8!
 
 In the Java Edition, you can change the language settings in the language options. Oddly enough, besides many national languages, there are also Pirate Speak, Upside-down English, Classical Chinese (Huaxia), and other strange languages.
 

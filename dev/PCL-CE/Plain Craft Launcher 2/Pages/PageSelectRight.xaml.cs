@@ -627,6 +627,7 @@ public partial class PageSelectRight
             if (!error)
             {
                 Add(Lang.Text("Select.Instance.Settings"), "lucide/settings", () => OpenSettings(mcInstance));
+                Add("复制为新实例", "lucide/folder-open", () => LauncherMigrationDialog.Show(mcInstance.Name));
                 if (incomplete)
                     Add(Lang.Text("Launch.Home.Button.Launch"), "lucide/play", () => LaunchInstance(mcInstance));
             }
@@ -657,8 +658,7 @@ public partial class PageSelectRight
         };
         item.MouseRightButtonUp += (_, _) =>
         {
-            if (error) PageInstanceOverall.OpenVersionFolder(mcInstance);
-            else OpenSettings(mcInstance);
+            OpenMenu();
         };
         return item;
     }

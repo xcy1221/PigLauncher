@@ -153,6 +153,7 @@ public sealed partial class ConfigService
 
     private static void _InitializeProviders()
     {
+        string sharedFolders = "", localFolders = "";
         Action[] inits = [
             () => // shared config file
             {
@@ -168,23 +169,16 @@ public sealed partial class ConfigService
                 }
                 // load
                 var fileProvider = new JsonFileProvider(SharedConfigPath);
+                sharedFolders = fileProvider.ReadString("LaunchFolders") ?? "";
                 var storage = new FileConfigStorage(fileProvider);
                 _sharedConfigProvider = storage;
                 _sharedEncryptedConfigProvider = new EncryptedFileConfigStorage(storage);
             },
             () => // local config file
             {
-                // try migrate
-                if (!File.Exists(LocalConfigPath)) _TryMigrate(LocalConfigPath, [
-                    new ConfigMigration
-                    {
-                        From = Path.Combine(Paths.Data, "setup.ini"),
-                        To = LocalConfigPath,
-                        OnMigration = CatIniMigration
-                    }
-                ]);
-                // load
+                TryUpgradeLocalData();
                 var fileProvider = new YamlFileProvider(LocalConfigPath);
+                localFolders = ReadFolderHistory(fileProvider);
                 _localConfigProvider = new FileConfigStorage(fileProvider);
             },
             () => // instance config file(s)
@@ -196,14 +190,6 @@ public sealed partial class ConfigService
                         ArgumentNullException.ThrowIfNull(argument);
                         var dir = Path.GetFullPath(argument.ToString()!);
                         var configPath = Path.Combine(dir, "PCL", "config.v1.yml");
-                        if (!File.Exists(dir)) _TryMigrate(dir, [
-                            new ConfigMigration
-                            {
-                                From = Path.Combine(dir, "PCL", "setup.ini"),
-                                To = configPath,
-                                OnMigration = CatIniMigration
-                            }
-                        ]);
                         var fileProvider = new YamlFileProvider(configPath);
                         var storage = new FileConfigStorage(fileProvider);
                         return storage;
@@ -214,23 +200,12 @@ public sealed partial class ConfigService
         try { Task.WaitAll(inits.Select(Task.Run).ToArray()); }
         catch (AggregateException ex) { throw ex.GetBaseException(); }
 
+        HistoricalFolders = string.Join("|", new[] { localFolders, sharedFolders }.Where(s => s.Length != 0));
+
         return;
         void SharedJsonMigration(string from, string to)
         {
             File.Copy(from, to);
-        }
-        void CatIniMigration(string from, string to)
-        {
-            var lines = File.ReadAllLines(from);
-            var yamlProvider = new YamlFileProvider(to);
-            foreach (var line in lines)
-            {
-                if (line.IsNullOrWhiteSpace()) continue;
-                var kv = line.Split(':', 2);
-                if (kv.Length != 2) continue;
-                yamlProvider.Set(kv[0], kv[1]);
-            }
-            yamlProvider.Sync();
         }
     }
 

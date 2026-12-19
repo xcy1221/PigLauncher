@@ -32,74 +32,7 @@
                 <TranslateTransform x:Name="TransformPos" X="0" Y="60" />
             </TransformGroup>
         </Grid.RenderTransform>
-        <Rectangle Stroke="{x:Null}" StrokeThickness="0.0001" IsHitTestVisible="False" Height="10" VerticalAlignment="Top" Margin="16,0">
-            <Rectangle.Fill>
-                <LinearGradientBrush EndPoint="0.5,1" StartPoint="0.5,0">
-                    <GradientStop Color="#21000000" Offset="1" />
-                    <GradientStop Color="#11000000" Offset="0.7" />
-                    <GradientStop Color="#00000000" Offset="0" />
-                </LinearGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle Stroke="{x:Null}" StrokeThickness="0.0001" IsHitTestVisible="False" Height="10" VerticalAlignment="Bottom" Margin="16,0">
-            <Rectangle.Fill>
-                <LinearGradientBrush EndPoint="0.5,1" StartPoint="0.5,0">
-                    <GradientStop Color="#21000000" Offset="0" />
-                    <GradientStop Color="#11000000" Offset="0.3" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </LinearGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Right" Margin="0,16" IsHitTestVisible="False" Stroke="{x:Null}" StrokeThickness="0.0001" Width="10">
-            <Rectangle.Fill>
-                <LinearGradientBrush EndPoint="1,0.5" StartPoint="0,0.5">
-                    <GradientStop Color="#21000000" Offset="0" />
-                    <GradientStop Color="#11000000" Offset="0.3" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </LinearGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Left" Stroke="{x:Null}" IsHitTestVisible="False" Width="10" Margin="0,16" StrokeThickness="0.0001">
-            <Rectangle.Fill>
-                <LinearGradientBrush EndPoint="1,0.5" StartPoint="0,0.5">
-                    <GradientStop Color="#21000000" Offset="1" />
-                    <GradientStop Color="#11000000" Offset="0.7" />
-                    <GradientStop Color="#00000000" Offset="0" />
-                </LinearGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Left" Stroke="{x:Null}" IsHitTestVisible="False" Width="16" StrokeThickness="0.0001" VerticalAlignment="Top" Height="16">
-            <Rectangle.Fill>
-                <RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX="1" RadiusY="1">
-                    <GradientStop Color="#21000000" Offset="0.2" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </RadialGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Left" Stroke="{x:Null}" IsHitTestVisible="False" Width="16" StrokeThickness="0.0001" VerticalAlignment="Bottom" Height="16">
-            <Rectangle.Fill>
-                <RadialGradientBrush Center="1,0" GradientOrigin="1,0" RadiusX="1" RadiusY="1">
-                    <GradientStop Color="#21000000" Offset="0.2" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </RadialGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Right" Stroke="{x:Null}" IsHitTestVisible="False" Width="16" StrokeThickness="0.0001" VerticalAlignment="Bottom" Height="16">
-            <Rectangle.Fill>
-                <RadialGradientBrush Center="0,0" GradientOrigin="0,0" RadiusX="1" RadiusY="1">
-                    <GradientStop Color="#21000000" Offset="0.2" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </RadialGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
-        <Rectangle HorizontalAlignment="Right" Stroke="{x:Null}" IsHitTestVisible="False" Width="16" StrokeThickness="0.0001" VerticalAlignment="Top" Height="16">
-            <Rectangle.Fill>
-                <RadialGradientBrush Center="0,1" GradientOrigin="0,1" RadiusX="1" RadiusY="1">
-                    <GradientStop Color="#21000000" Offset="0.2" />
-                    <GradientStop Color="#00000000" Offset="1" />
-                </RadialGradientBrush>
-            </Rectangle.Fill>
-        </Rectangle>
+        <Control Template="{StaticResource WindowShadow}" IsHitTestVisible="False" Focusable="False" />
         <Border x:Name="PanBack" Margin="10">
             <Border.Clip>
                 <RectangleGeometry x:Name="RectForm" RadiusX="6" RadiusY="6" />
@@ -177,13 +110,13 @@
                             <local:MyRadioButton Grid.Column="3" x:Name="BtnTitleSelect3" Text="{DynamicResource Main.Tab.Tools}" Tag="3"
                                                  ColorType="Navigation" MaxHeight="62" Check="BtnTitleSelect_Click" SvgIcon="lucide/wrench" />
                             <local:MyIconButton Grid.Column="5" x:Name="BtnTitleTasks" Width="31" Height="31" Theme="Black"
-                                                ToolTip="{DynamicResource Main.Extra.TaskManager.ToolTip}" Click="BtnTitleTasks_Click"
+                                                ToolTip="{DynamicResource Main.Extra.TaskManager.ToolTip}" ToolTipService.Placement="Bottom" Click="BtnTitleTasks_Click"
                                                 SvgIcon="lucide/layout-list" />
                             <local:MyRadioButton Grid.Column="6" x:Name="BtnTitleSelect2" Tag="2" ColorType="Navigation" MaxHeight="62"
-                                                 ToolTip="{DynamicResource Main.Tab.Settings}" AutomationProperties.Name="{DynamicResource Main.Tab.Settings}"
+                                                 ToolTip="{DynamicResource Main.Tab.Settings}" ToolTipService.Placement="Bottom" AutomationProperties.Name="{DynamicResource Main.Tab.Settings}"
                                                  Check="BtnTitleSelect_Click" SvgIcon="lucide/settings" />
                             <Button Grid.Column="7" x:Name="AccountButton" Click="AccountButton_Click" Cursor="Hand" Margin="6,0,0,0"
-                                    Padding="8,4" VerticalAlignment="Center" ToolTip="账号与皮肤" AutomationProperties.Name="账号与皮肤">
+                                    Padding="8,4" VerticalAlignment="Center" ToolTip="账号与皮肤" ToolTipService.Placement="Bottom" AutomationProperties.Name="账号与皮肤">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="AccountHover" Background="Transparent" CornerRadius="9" Padding="{TemplateBinding Padding}">

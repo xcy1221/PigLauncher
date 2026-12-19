@@ -83,7 +83,7 @@ public partial class PageLaunchRight : IRefreshable
                 {
                     ModBase.Log(
                         ex,
-                        "加载 PCL 主页自定义信息失败",
+                        "加载自定义主页信息失败",
                         ModBase.modeDebug
                             ? ModBase.LogLevel.Msgbox
                             : ModBase.LogLevel.Hint,
@@ -103,7 +103,7 @@ public partial class PageLaunchRight : IRefreshable
         {
             // 本地文件
             LogWrapper.Info("[Page] 主页自定义数据来源：本地文件");
-            content = ModBase.ReadFile(Path.Combine(ModBase.exePath, "PCL", "Custom.xaml"));
+            content = ModBase.ReadFile(Path.Combine(Paths.Data, "Custom.xaml"));
         }
         else if (uiCustomType == 2)
         {
@@ -285,7 +285,7 @@ public partial class PageLaunchRight : IRefreshable
         string[]? lines = null;
 
         // 外部文件
-        var externalPath = Path.Combine(ModBase.exePath, "PCL", "hints.txt");
+        var externalPath = Path.Combine(Paths.Data, "hints.txt");
         if (File.Exists(externalPath))
         {
             try
@@ -566,7 +566,7 @@ public partial class PageLaunchRight : IRefreshable
 
         try
         {
-            var directory = _GetHomepageLiveDirectory();
+            var directory = Paths.Data;
             Directory.CreateDirectory(directory);
             _WriteHomepageLiveSupportMarker(directory);
 
@@ -642,7 +642,7 @@ public partial class PageLaunchRight : IRefreshable
         if (PanCustom.Children.Count == 0) return;
         if ((int)Config.Preference.Homepage.Type != 1) return;
 
-        var file = Path.Combine(_GetHomepageLiveDirectory(), homepageLivePatchFileName);
+        var file = Path.Combine(Paths.Data, homepageLivePatchFileName);
         if (!File.Exists(file)) return;
 
         try
@@ -681,11 +681,6 @@ public partial class PageLaunchRight : IRefreshable
         throw lastException ?? new IOException("Unable to read custom homepage live patch file.");
     }
 
-    private static string _GetHomepageLiveDirectory()
-    {
-        return Path.Combine(ModBase.exePath, "PCL");
-    }
-
     private static void _WriteHomepageLiveSupportMarker(string directory)
     {
         try
@@ -709,7 +704,7 @@ public partial class PageLaunchRight : IRefreshable
     {
         try
         {
-            var file = Path.Combine(_GetHomepageLiveDirectory(), homepageLiveSupportFileName);
+            var file = Path.Combine(Paths.Data, homepageLiveSupportFileName);
             if (!File.Exists(file)) return;
 
             var marker = (JsonObject)JsonNode.Parse(_ReadHomepageLivePatchFile(file),

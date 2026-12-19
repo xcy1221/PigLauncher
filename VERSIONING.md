@@ -1,6 +1,6 @@
 # 版本规则
 
-PigLauncher 独立维护版本号，手动递增。当前版本为 `0.1.0-preview.3`。
+PigLauncher 独立维护版本号，手动递增。本轮版本为 [0.1.0-preview.4](releases/0.1.0-preview.4.md)。开发期间用构建编号（`yyyyMMdd-HHmmss`）和 EXE 的 SHA-256 区分同一版本的不同包，已验证的编号见[验证范围](VALIDATION.md#当前开发构建)。
 
 | 部分 | 递增时机 |
 |---|---|
@@ -30,14 +30,32 @@ PigLauncher 独立维护版本号，手动递增。当前版本为 `0.1.0-previe
 1. 修改 `dev/PCL-CE/Plain Craft Launcher 2/metadata.json`：`base` 为 `x.y.z`，`suffix` 为 `preview.N`；稳定版将 `suffix` 设为 `""`。
 2. 同步主程序 `csproj`：`Version` 为完整版本，`AssemblyVersion` 和 `FileVersion` 为 `x.y.z.0`。`upstream`、`code` 是上游及内部信息，不按此规则自动递增。
 3. 新建对应的 `releases/<完整版本>.md`，提交源码并推送 `v<完整版本>` 标签。
-4. [Build release](.github/workflows/release.yml) 从标签构建，校验版本和[服务配置](SERVICE-CONFIGURATION.md)，将 `PigLauncher.exe` 和 `SHA256SUMS.txt` 上传至 **Release 草稿**。手动运行时显式指定目标标签，避免误用表单预填的旧版本。
+4. [Build release](.github/workflows/release.yml) 从标签构建并核对版本与[服务配置](SERVICE-CONFIGURATION.md)。启动检查通过后，只向 **Release 草稿** 上传 Windows x64 标准版 `PigLauncher.exe` 和 `SHA256SUMS.txt`。手动运行时必须填写目标标签。
 
-当前只提供 Windows x64 标准单文件版和校验文件。只有维护者明确提出开始准备压缩 Release 体积时，才启动压缩方案的评估、构建或发布。常规发布沿用现有打包参数。
+### 本地打包与 CI 验证
+
+[打包脚本](scripts/New-ReleasePackage.ps1) 默认使用项目的 `.local/dotnet`，也可用 `-UseSystemDotnet` 选择系统 SDK。构建需要 [global.json](global.json) 指定的 .NET SDK、.NET 10 win-x64 宿主开发包和 Visual Studio C++ 桌面开发工具（含 x64 MSVC 和 Windows SDK）。
+
+运行 `./scripts/New-ReleasePackage.ps1` 默认只打包并做静态校验，**不会在本机运行生成的 EXE**。脚本先按框架依赖模式发布 WPF 主程序，再由 [C++ 构建脚本](scripts/Build-NativeLauncher.ps1) 把程序集、依赖和逐文件 SHA-256 清单嵌入唯一的原生入口。C++ 运行库静态链接，.NET 10 桌面运行库由启动器在运行时检测和准备。脚本检查核心文件、运行库依赖及 EXE 版本，最终目录为 `.local/releases/<标签>-win-x64/<构建编号>/release/`。
+
+CI 显式传入 `-VerifyStartup`。该参数会在构建目录下的 `startup-standard/` 启动一份隔离副本，使用构建所选的 .NET 环境，检查主窗口、演示实例识别、正常退出、`.piglauncher/` 数据目录和日志。检查失败会阻止发布。单独验证私有运行库部署或在线服务时，需另记测试结果。
+
+[草稿同步脚本](scripts/Sync-ReleaseDraft.ps1) 先核对本地 EXE 和校验文件中的唯一一条记录，再上传两个临时附件，核对远端大小与 SHA-256 后依次改名。两份正式附件都通过校验后才清理本工作流的临时附件。中断时保留草稿，核对后可重跑同一标签。遇到已公开版本、旧双包草稿或未知附件时停止，留待人工核对。
+
+### 测试脚本如何选择构建
+
+[Start-PigLauncherTest.ps1](scripts/Start-PigLauncherTest.ps1) 会在执行脚本的机器上启动程序。项目测试只在 Win Docker 内运行。脚本不会拉取源码、重新打包或下载 Release。
+
+- 默认从当前版本的 `.local/releases/<标签>-win-x64/` 中，按构建编号从新到旧选择第一个含 `release/PigLauncher.exe` 的目录。源码有改动但未重新打包时，启动的仍是上次的成品。
+- 复现指定构建时使用 `-BuildId <构建编号>`。找不到指定包时停止。选中成品后，脚本会将 EXE 复制到独立测试目录，再用同一构建的 `SHA256SUMS.txt` 校验。清单缺失、无效或哈希不符都会停止。
+- 未指定编号且找不到当前版本的标准包时，脚本会警告并尝试使用 `dev/PigLauncher/`。`-UseDevBuild` 直接选择该目录。`-Compressed` 仅用于复测历史双包构建。
+
+个人试用目录 `.local/try/<构建编号>/` 不参与脚本选包。向 Win Docker 传送时只使用无凭据的构建和相应的校验文件，避免携带个人配置、账号或 `service-config.json`。客机启动和恢复检查见[验证开发包](README.md#在-win-docker-验证开发包)。
 
 ## 从草稿到公开发布
 
 1. **核对构建。** 确认 Actions 成功、标签指向预期源码提交，草稿中的构建链接和提交号与之对应。预览版使用 `prerelease=true`，稳定版使用 `prerelease=false`。工作流只创建或更新草稿，不会自动公开或覆盖已发布版本。
-2. **核对附件。** 下载草稿中的两个文件，用 `Get-FileHash -Algorithm SHA256` 复算各自的哈希，与 GitHub 附件的 `digest` 比对。再核对 `SHA256SUMS.txt` 中的文件名和 EXE 哈希。用这份 EXE 复测受影响的入口，尤其是依赖发布配置的页面。
+2. **核对附件。** 下载草稿中的两个文件，用 `Get-FileHash -Algorithm SHA256` 复算各自的哈希，与 GitHub 附件的 `digest` 比对。确认 `SHA256SUMS.txt` 只含一条记录，文件名为 `PigLauncher.exe`，哈希与实测一致。用该 EXE 复测受影响的入口，尤其是依赖发布配置的页面。
 3. **按改动验收。** 仅改界面时，使用隔离档案和模拟实例，确认目标页面、弹窗或操作按钮可用。下载流程停在确认前。如遇网络异常，分别记录重试是否发起、数据是否加载成功。涉及底层行为变化时补测对应功能。
 4. **检查正文。** 按上文流程确认选图。工作流读取标签内的说明，之后补充的图片和图注需要同步到草稿。检查更新要点、已知问题、验证范围和图片链接，确认截图默认收起。
 5. **手动公开并复查。** 打开公开页，核对版本状态、下载链接、附件 ID 和哈希。检查折叠区外没有预览图，展开后图数、顺序和内容正确。将构建、实测与公开页结果记入 [VALIDATION.md](VALIDATION.md)。
@@ -49,3 +67,5 @@ PigLauncher 独立维护版本号，手动递增。当前版本为 `0.1.0-previe
 仅调整下载形式且 EXE 内容不变时，可人工更新现有 Release 附件和校验文件，不移动标签或递增版本。程序或内嵌配置发生变化时发布新版本。
 
 `v0.1.0-preview.1` 未发布，草稿已移除，标签与源码历史保留。
+
+历史双包构建曾共用同一份 Windows x64 自包含编译结果，先生成标准版，再用 `--no-build` 和 `EnableCompressionInSingleFile=true` 生成 `PigLauncher-Compressed.exe`，两版都包含完整运行库。旧包及其双行校验文件按原记录保留，详见 [VALIDATION.md](VALIDATION.md)。当前单包流程不再生成压缩版，已公开版本的附件保持原样。

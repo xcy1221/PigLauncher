@@ -56,6 +56,10 @@ public class JsonFileProvider : CommonFileProvider, IEnumerableKeyProvider
         }
     }
 
+    // 只读兼容旧键，跳过 Get<T> 在类型不匹配时的转换和写回。
+    internal string? ReadString(string key) =>
+        _rootElement[key] is JsonValue node && node.TryGetValue<string>(out var value) ? value : null;
+
     public override T Get<T>(string key)
     {
         var result = _rootElement[key];

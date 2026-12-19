@@ -1,7 +1,8 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 param(
     [switch]$UseSystemDotnet,
     [switch]$EmbedServiceCredentials,
+    [switch]$VerifyStartup,
     [string]$ExpectedTag = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -26,12 +27,11 @@ if ($EmbedServiceCredentials) {
 }
 $releaseRoot = Join-Path $localRoot "releases\v$version-win-x64\$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 if (Test-Path -LiteralPath $releaseRoot) { throw "输出目录已存在：$releaseRoot" }
-$publishRoot = Join-Path $releaseRoot 'publish'
+$staging = Join-Path $releaseRoot 'staging'
 $packageRoot = Join-Path $releaseRoot 'release'
-New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
-$logPath = Join-Path $releaseRoot 'publish.log'
+New-Item -ItemType Directory -Path $staging | Out-Null
 
-# 独立中间产物；凭证构建只允许指定的两个服务标识和源码提交。
+$managed = Join-Path $releaseRoot 'managed'
 $oldTestRoot = $env:PIGLAUNCHER_TEST_ROOT
 $oldPclEnvironment = @{}
 Get-ChildItem Env:PCL_* | ForEach-Object { $oldPclEnvironment[$_.Name] = $_.Value }
@@ -44,48 +44,51 @@ try {
         $env:PCL_CURSEFORGE_API_KEY = $embeddedCfKey
         $env:PCL_GITHUB_SHA = $sourceCommit
     }
-    & $dotnetExe publish (Join-Path $project 'Plain Craft Launcher 2.csproj') `
-        -c Release -r win-x64 --self-contained true '-p:Platform=x64' `
-        '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' `
-        '-p:UseSharedCompilation=false' `
-        '-p:NuGetAudit=false' '-p:RestoreIgnoreFailedSources=true' `
-        -o $publishRoot --verbosity minimal *> $logPath
+    $projectFile = Join-Path $project 'Plain Craft Launcher 2.csproj'
+    $logPath = Join-Path $releaseRoot 'managed.log'
+    & $dotnetExe publish $projectFile -c Release -r win-x64 --self-contained false '-p:Platform=x64' `
+        '-p:PigNativeHost=true' '-p:UseSharedCompilation=false' '-p:NuGetAudit=false' `
+        '-p:RestoreIgnoreFailedSources=true' --verbosity minimal -o $managed *> $logPath
     if ($LASTEXITCODE -ne 0) {
-        Get-Content -LiteralPath $logPath -Tail 60
-        throw "发布构建失败，见 $logPath"
+        Get-Content -LiteralPath $logPath -Tail 20
+        throw "托管程序构建失败，见 $logPath"
     }
-}
-finally {
+    if ($EmbedServiceCredentials) {
+        $corePath = Join-Path $managed 'PCL.Core.dll'
+        $coreHex = [BitConverter]::ToString([IO.File]::ReadAllBytes($corePath))
+        foreach ($value in @($embeddedCfKey, $embeddedClientId, $sourceCommit)) {
+            if (!$coreHex.Contains([BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($value)))) {
+                throw '编译结果缺少要求内嵌的服务配置或源码提交。'
+            }
+        }
+        Write-Output 'Embedded service configuration verified.'
+    }
+    Get-ChildItem Env:PCL_* | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process') }
+    $dotnetRoot = Split-Path -Parent $dotnetExe
+    $file = Join-Path $staging 'PigLauncher.exe'
+    & (Join-Path $PSScriptRoot 'Build-NativeLauncher.ps1') -Managed $managed -DotnetRoot $dotnetRoot -Output $file
+    $info = (Get-Item -LiteralPath $file).VersionInfo
+    if ($info.ProductName -cne 'PigLauncher' -or $info.ProductVersion -cne $version -or
+        $info.FileVersion -cne "$($releaseVersion.BaseVersion).0") { throw '原生入口版本校验失败。' }
+    $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host ('PigLauncher.exe  {0:N2} MiB  SHA256 {1}' -f ((Get-Item $file).Length / 1MB), $hash)
+    if ($VerifyStartup) {
+        $testRoot = Join-Path $releaseRoot 'startup-standard'
+        $elapsed = & (Join-Path $PSScriptRoot 'Test-ReleaseStartup.ps1') -Executable $file -TestRoot $testRoot -DotnetRoot $dotnetRoot
+        Write-Host "Startup verified in $elapsed ms."
+    }
+    "$hash  PigLauncher.exe" | Set-Content -LiteralPath "$staging\SHA256SUMS.txt" -Encoding ASCII
+} finally {
     $env:PIGLAUNCHER_TEST_ROOT = $oldTestRoot
     Get-ChildItem Env:PCL_* | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process') }
     foreach ($name in $oldPclEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name, $oldPclEnvironment[$name], 'Process') }
 }
 
-if ($EmbedServiceCredentials) {
-    $corePath = Join-Path $project 'bin\Release\net10.0-windows\win-x64\PCL.Core.dll'
-    $coreHex = [BitConverter]::ToString([IO.File]::ReadAllBytes($corePath))
-    foreach ($value in @($embeddedCfKey, $embeddedClientId, $sourceCommit)) {
-        if (!$coreHex.Contains([BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($value)))) {
-            throw '编译结果缺少要求内嵌的服务配置或源码提交。'
-        }
-    }
-    Write-Output 'Embedded service configuration verified.'
-}
-
-$originalExe = Join-Path $publishRoot 'Plain Craft Launcher 2.exe'
-if (!(Test-Path -LiteralPath $originalExe -PathType Leaf)) { throw '发布输出缺少主程序。' }
-$extraFiles = @(Get-ChildItem -LiteralPath $publishRoot -Recurse -File | Where-Object {
-    $_.FullName -ne $originalExe -and $_.Extension -ne '.pdb'
-})
-if ($extraFiles.Count) { throw "发布输出含有未合并进 EXE 的文件：$($extraFiles.Name -join ', ')" }
+[IO.Directory]::Move($staging, $packageRoot)
 $exePath = Join-Path $packageRoot 'PigLauncher.exe'
-Copy-Item -LiteralPath $originalExe -Destination $exePath
 $checksumPath = Join-Path $packageRoot 'SHA256SUMS.txt'
-$hash = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  PigLauncher.exe" | Set-Content -LiteralPath $checksumPath -Encoding ASCII
-Write-Output "Executable: $exePath"
-Write-Output "SHA256: $hash"
+Write-Output "Release: $packageRoot"
 if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_OUTPUT) {
-    $outputs = "exe_path=$exePath`nchecksum_path=$checksumPath`nversion=$version`n"
-    [IO.File]::AppendAllText($env:GITHUB_OUTPUT, $outputs, [Text.UTF8Encoding]::new($false))
+    $outputs = @("exe_path=$exePath", "checksum_path=$checksumPath", "version=$version")
+    [IO.File]::AppendAllLines($env:GITHUB_OUTPUT, $outputs, [Text.UTF8Encoding]::new($false))
 }

@@ -97,6 +97,7 @@ public partial class MyMsgSelect
                 }
             }
         }
+        _UpdateCheckedState(); // 初始勾选项在注册 Changed 前就已设置。
     }
 
     private void Load(object sender, EventArgs e)

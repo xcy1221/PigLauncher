@@ -1,0 +1,243 @@
+<Window x:Class="PCL.InstanceTransferWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PCL"
+        Title="迁移配置与版本" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Width="1060" Height="772" MinWidth="770" MinHeight="550"
+        Style="{DynamicResource MigrationWindow}" Closing="OnClosing">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <local:MigrationStyles/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="LocationIcon" TargetType="Path">
+                <Setter Property="Stroke" Value="{DynamicResource ColorBrushGray2}"/>
+                <Setter Property="StrokeThickness" Value="1.4"/>
+                <Setter Property="StrokeLineJoin" Value="Round"/>
+                <Setter Property="StrokeStartLineCap" Value="Round"/>
+                <Setter Property="StrokeEndLineCap" Value="Round"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="0,0,9,0"/>
+            </Style>
+            <Style x:Key="CompactDirectory" TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Setter Property="IsHitTestVisible" Value="False"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="TextWrapping" Value="NoWrap"/>
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                <Setter Property="Background" Value="{DynamicResource ColorBrushWhite}"/>
+                <Setter Property="Margin" Value="3,0"/>
+                <Setter Property="Padding" Value="8,5"/>
+            </Style>
+            <Style x:Key="RowBackground" TargetType="Border">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="10,7"/>
+                <Setter Property="Margin" Value="0,1"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ColorBrushGray8}"/>
+                    </Trigger>
+                    <Trigger Property="Tag" Value="Selected">
+                        <Setter Property="Background" Value="{DynamicResource ColorBrush8}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="22,14,22,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Name="HistoryButton" Content="迁移记录" Click="History_Click">
+                <Button.ContentTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource LocationIcon}" Stroke="{DynamicResource ColorBrush1}"
+                                  Data="M1,3 V7 H5 M1,7 A7,7 0 1 1 2,12 M8,5 V9 L11,11"/>
+                            <TextBlock Text="{Binding}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </Button.ContentTemplate>
+            </Button>
+            <TextBlock Name="Heading" FontSize="21" FontWeight="SemiBold" Text="选择实例与迁移内容"/>
+        </DockPanel>
+
+        <Grid Grid.Row="1" Name="Editor">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*"/><ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1.15*"/><ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1.05*" MinWidth="272"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Padding="14,9,14,14">
+                    <StackPanel>
+                        <DockPanel Height="30" Margin="0,0,0,7">
+                            <Button Name="BrowseSource" DockPanel.Dock="Right" Margin="0,0,-6,0" Content="浏览" Style="{StaticResource Quiet}"
+                                    Click="Source_Click" AutomationProperties.Name="浏览来源目录"/>
+                            <Path Style="{StaticResource LocationIcon}" Data="M7,15 H3 Q1,15 1,13 V3 Q1,1 3,1 H7 L9,4 H15 Q17,4 17,6 V8 M10,12 H18 M14,8 L18,12 L14,16"/>
+                            <TextBlock Text="来源设置" Style="{StaticResource Section}"/>
+                        </DockPanel>
+                        <Grid>
+                            <TextBox Name="Source" AutomationProperties.Name="来源路径" Tag="选择启动器目录或游戏目录"
+                                     ToolTipService.Placement="Bottom"/>
+                            <TextBlock Name="SourcePreview" Style="{StaticResource CompactDirectory}"/>
+                        </Grid>
+                        <DockPanel Margin="0,8,0,0">
+                            <Button Name="ScanSource" DockPanel.Dock="Right" Margin="8,0,0,0" Click="Scan_Click" Content="扫描"
+                                    Padding="10,5" ToolTip="只读扫描来源中的实例" Background="{DynamicResource ColorBrush8}"
+                                    Foreground="{DynamicResource ColorBrush2}" BorderBrush="Transparent"/>
+                            <ComboBox Name="SourceType" SelectedIndex="0" AutomationProperties.Name="来源类型">
+                                <ComboBoxItem>游戏目录</ComboBoxItem><ComboBoxItem>PigLauncher</ComboBoxItem><ComboBoxItem>PCL / PCL CE</ComboBoxItem>
+                                <ComboBoxItem>HMCL</ComboBoxItem><ComboBoxItem>官方启动器</ComboBoxItem><ComboBoxItem>单个版本文件夹</ComboBoxItem>
+                            </ComboBox>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,9,14,14">
+                    <StackPanel>
+                        <DockPanel Height="30" Margin="0,0,0,7">
+                            <Button Name="BrowseTarget" DockPanel.Dock="Right" Margin="0,0,-6,0" Content="浏览" Style="{StaticResource Quiet}"
+                                    Click="Target_Click" AutomationProperties.Name="选择目标目录"/>
+                            <Path Style="{StaticResource LocationIcon}" Data="M7,15 H3 Q1,15 1,13 V3 Q1,1 3,1 H7 L9,4 H15 Q17,4 17,6 V8 M10,12 H18 M14,8 L10,12 L14,16"/>
+                            <TextBlock Text="目标设置" Style="{StaticResource Section}"/>
+                        </DockPanel>
+                        <Grid>
+                            <TextBox Name="Target" AutomationProperties.Name="目标游戏目录" Tag="选择另一个游戏目录或空目录"
+                                     ToolTipService.Placement="Bottom"/>
+                            <TextBlock Name="TargetPreview" Style="{StaticResource CompactDirectory}"/>
+                        </Grid>
+                        <Button Name="DefaultTarget" HorizontalAlignment="Right" Margin="6,8,-6,0" MinHeight="36"
+                                Content="恢复默认" Style="{StaticResource Quiet}" Click="DefaultTarget_Click"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="4" Style="{StaticResource Card}" Padding="14,9,14,12">
+                    <StackPanel>
+                        <DockPanel Height="30" Margin="0,0,0,7">
+                            <TextBlock Name="CopyMode" DockPanel.Dock="Right" Text="复制为新实例" Style="{StaticResource Caption}"
+                                       ToolTipService.Placement="Bottom"
+                                       ToolTip="复制版本本体、本地依赖和你勾选的数据。&#x0a;新实例单独存放存档和模组，不会改动原实例。"/>
+                            <Path Style="{StaticResource LocationIcon}" Data="M1,4 H5 M10,4 H17 M1,13 H9 M14,13 H17 M5,4 A2.5,2.5 0 1 0 10,4 A2.5,2.5 0 1 0 5,4 M9,13 A2.5,2.5 0 1 0 14,13 A2.5,2.5 0 1 0 9,13"/>
+                            <TextBlock Text="迁移设置" Style="{StaticResource Section}"/>
+                        </DockPanel>
+                        <local:InstancePreferencePicker x:Name="Preferences"/>
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                   Text="保留原实例，同名时另存。&#x0a;复制时不会下载缺失文件。"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.08*"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Padding="8,10,8,8">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="8,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="全不选" Name="ClearSelection" Click="Clear_Click" Style="{StaticResource Quiet}" IsEnabled="False"/>
+                            <Button DockPanel.Dock="Right" Content="全选" Name="SelectAll" Click="All_Click" Style="{StaticResource Quiet}" IsEnabled="False"/>
+                            <TextBlock Name="CountLabel" Text="来源实例" Style="{StaticResource Section}"/>
+                        </DockPanel>
+                        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource ColorBrushGray7}" Margin="8,0,8,4"/>
+                        <Grid>
+                            <ScrollViewer Name="RowScroll" Style="{StaticResource MigrationScroll}">
+                                <StackPanel Name="Rows"/>
+                            </ScrollViewer>
+                            <ScrollViewer Name="Empty" Style="{StaticResource MigrationScroll}" VerticalContentAlignment="Center">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" MaxWidth="310">
+                                    <Border CornerRadius="10" Width="144" Height="72" RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="/Plain Craft Launcher 2;component/Images/PigArtwork/Islands.png" Stretch="UniformToFill"/>
+                                        </Border.Background>
+                                    </Border>
+                                    <TextBlock Name="EmptyTitle" Text="扫描后选择要迁移的实例" Margin="0,15,0,5"
+                                               TextAlignment="Center" Style="{StaticResource Section}"/>
+                                    <TextBlock Name="EmptyHint" Style="{StaticResource Caption}" TextAlignment="Center"
+                                               Text="指定来源并点击「扫描」。扫描和预览期间不会写入游戏文件。"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16,10,8,10">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,8,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Name="BatchData" Style="{StaticResource Quiet}" Margin="0,0,-6,0"
+                                        Content="应用到全部实例" Click="Batch_Click"
+                                        ToolTip="统一分类和实例设置，保留半选分类及各实例的存档和额外文件选择"/>
+                                <Button Name="ClearFiles" Style="{StaticResource Quiet}" Margin="0,0,-6,0"
+                                        Content="全不选" Click="ClearFiles_Click" Visibility="Collapsed"
+                                        ToolTip="仅取消当前实例的游戏数据选择，保留启动器设置和必要文件"/>
+                            </StackPanel>
+                            <TextBlock Text="迁移内容" Style="{StaticResource Section}" DockPanel.Dock="Left" Margin="0,0,12,0"/>
+                            <local:TransferViewSwitch x:Name="SelectionView" Changed="SelectionView_Changed"/>
+                        </DockPanel>
+                        <ScrollViewer Grid.Row="1" Name="CategoryPanel" Style="{StaticResource MigrationScroll}">
+                            <StackPanel Margin="0,0,8,0">
+                                <UniformGrid Name="DataTypes" Columns="2"/>
+                                <TextBlock Name="AdjustHint" Margin="0,10,0,0" Style="{StaticResource Caption}"
+                                           Text="点击「调整」确认存档和运行目录。模组与整合包脚本可运行代码，请只迁移可信来源。"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Grid Grid.Row="1" Name="FilePanel" Visibility="Collapsed" Margin="0,5,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,8,0" Name="FileScope">
+                                <Button Name="FileAdjust" Content="调整" DockPanel.Dock="Right" Padding="12,4" Margin="8,0,0,0"
+                                        Click="FileAdjust_Click" ToolTip="调整当前实例的数据目录、迁移选项和目标名称"/>
+                                <ComboBox Name="FileInstance" AutomationProperties.Name="选择要调整文件的实例"
+                                          SelectionChanged="FileInstance_Changed">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Id}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                                 ToolTip="{Binding InstancePath}" ToolTipService.Placement="Bottom"/></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </DockPanel>
+                            <TextBlock Name="FileRoot" Grid.Row="1" Style="{StaticResource Caption}" Margin="1,4,8,4"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.Placement="Bottom"/>
+                            <local:TransferFileTree x:Name="FileTree" Grid.Row="2" MaxHeight="Infinity" SelectionChanged="FileTree_Changed"/>
+                            <TextBlock Name="FileMessage" Grid.Row="2" Margin="12,0,20,0" Style="{StaticResource Caption}"
+                                       TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Name="FileHint" Grid.Row="3" Margin="0,6,8,0" Style="{StaticResource Caption}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="1" Name="Review" Visibility="Collapsed" Style="{StaticResource Card}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource ColorBrush8}" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+                    <TextBlock Name="Summary" Foreground="{DynamicResource ColorBrush2}" FontWeight="SemiBold" LineHeight="22"/>
+                </Border>
+                <TextBox Name="Details" TextWrapping="Wrap" IsReadOnly="True" FontSize="14" Background="Transparent"
+                         VerticalContentAlignment="Top" BorderThickness="0" Padding="4" VerticalScrollBarVisibility="Auto"
+                         TextBlock.LineHeight="25" AutomationProperties.Name="迁移清单"/>
+            </DockPanel>
+        </Border>
+        <Border Grid.Row="1" Name="History" Visibility="Collapsed" Style="{StaticResource Card}">
+            <Grid>
+                <ScrollViewer Style="{StaticResource MigrationScroll}"><StackPanel Name="Records" Margin="2,0,8,0"/></ScrollViewer>
+                <TextBlock Name="NoRecords" Style="{StaticResource Caption}" Text="当前没有迁移记录" Visibility="Collapsed"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <ProgressBar Name="Meter" Visibility="Collapsed" Height="5" Margin="0,0,0,10"
+                         Background="{DynamicResource ColorBrushGray6}" Foreground="{DynamicResource ColorBrush3}"/>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Name="Back" Content="返回修改" Click="Back_Click" Visibility="Collapsed" Margin="8,0,0,0"/>
+                    <Button Name="Pause" Content="暂停" Click="Pause_Click" Visibility="Collapsed" Margin="8,0,0,0"/>
+                    <Button Name="CancelTask" Content="取消" Click="Cancel_Click" Visibility="Collapsed" Margin="8,0,0,0"/>
+                    <Button Name="Next" Content="查看预览" Style="{StaticResource Primary}" Click="Next_Click" Margin="8,0,0,0"/>
+                </StackPanel>
+                <ScrollViewer MaxHeight="66" Style="{StaticResource MigrationScroll}" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Name="Status" Style="{StaticResource Caption}" Text="迁入实例默认开启隔离。同名时保留两份，共享依赖冲突时停止。"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </ScrollViewer>
+            </DockPanel>
+        </StackPanel>
+    </Grid>
+</Window>

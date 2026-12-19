@@ -37,7 +37,8 @@ public class DefaultPathsScanner : IJavaScanner
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft", "runtime"),
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Path.Combine(Basics.ExecutableDirectory, "PCL")
+            Paths.Data,
+            Paths.LegacyData
         };
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

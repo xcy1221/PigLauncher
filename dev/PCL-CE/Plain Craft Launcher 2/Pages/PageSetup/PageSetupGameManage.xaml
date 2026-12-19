@@ -8,6 +8,20 @@
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
             <TextBlock Text="{DynamicResource Setup.Left.Item.GameManage}" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,0" />
+            <local:MyCard Margin="0,15,0,0" Title="迁移配置与版本">
+                <StackPanel Margin="25,39,25,17">
+                    <DockPanel>
+                        <local:MyButton DockPanel.Dock="Right" x:Name="BtnMigrate" Text="开始迁移" Click="Migrate_Click" Height="32" Width="106" Margin="15,0,0,0"
+                                        ToolTip="从其他游戏目录复制版本和所选数据，保留原实例。" ToolTipService.Placement="Bottom"/>
+                        <TextBlock Text="复制为新实例，原目录中的游戏和存档保持不变。" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Margin="0,10,0,0">
+                        <local:MyButton DockPanel.Dock="Right" x:Name="BtnUseInPlace" Text="沿用原目录" Click="UseInPlace_Click" Height="32" Width="106" Margin="15,0,0,0"
+                                        ToolTip="直接使用原来的游戏文件。确认后会在原目录中写入设置和缓存。" ToolTipService.Placement="Bottom"/>
+                        <TextBlock Text="直接使用已有游戏，可导入原启动器设置。确认后会写入原目录。" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard Margin="0,15" Title="{DynamicResource Setup.GameManage.Source.Title}">
                 <StackPanel Margin="25,37,25,15">
                     <Grid>

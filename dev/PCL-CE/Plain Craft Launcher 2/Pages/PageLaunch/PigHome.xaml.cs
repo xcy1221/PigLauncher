@@ -324,7 +324,8 @@ public partial class PigHome : UserControl
             SectionTitle.Text = cards.Count == 0 ? "游戏目录"
                 : result.rows.All(row => row.Played != DateTime.MinValue) ? "最近游玩" : "其他实例";
             Empty.Visibility = Show(cards.Count == 0);
-            AddFolder.IsEnabled = !busy;
+            Migrate.Visibility = Show(cards.Count == 0 && CanSelect);
+            Migrate.IsEnabled = AddFolder.IsEnabled = !busy;
         }
         catch (Exception ex) { ModBase.Log(ex, "刷新启动页失败", ModBase.LogLevel.Hint); }
     }
@@ -445,6 +446,11 @@ public partial class PigHome : UserControl
         }
         else return;
         e.Handled = true;
+    }
+
+    private void Migrate_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanSelect && !Launching && !Loading) LauncherMigrationDialog.Show();
     }
 
     private void AddFolder_Click(object sender, RoutedEventArgs e)

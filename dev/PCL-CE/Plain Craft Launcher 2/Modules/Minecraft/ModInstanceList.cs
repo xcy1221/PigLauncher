@@ -68,6 +68,8 @@ public static class ModInstanceList
     private static void InitMcInstanceList(ModLoader.LoaderTask<string, int> loader)
     {
         var path = loader.input;
+        // 在会回写 PCL.ini 的 try/catch 之前拒绝未确认的目录。
+        if (!GameDirectories.Allowed(path)) return;
         try
         {
             // 初始化
@@ -80,7 +82,14 @@ public static class ModInstanceList
                 try
                 {
                     foreach (var folder in new DirectoryInfo(versionsPath).GetDirectories())
+                    {
+                        if (!GameDirectories.ValidInstance(path, folder.Name))
+                        {
+                            ModBase.Log("[Minecraft] 跳过路径异常或含目录联接的实例：" + folder.Name);
+                            continue;
+                        }
                         folderList.Add(folder.Name);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -121,7 +130,7 @@ public static class ModInstanceList
                 mcInstanceListForceRefresh = false;
                 ModBase.Log("[Minecraft] 文件夹列表变更或缓存无效，重载所有实例");
                 ModBase.WriteIni(Path.Combine(path, "PCL.ini"), "InstanceCache", folderListCheck.ToString());
-                mcInstanceList = InitMcInstanceListWithoutCache(path);
+                mcInstanceList = InitMcInstanceListWithoutCache(path, folderList);
             }
 
             _isFirstMcInstanceListLoad = false;
@@ -200,6 +209,7 @@ public static class ModInstanceList
                 {
                     if (string.IsNullOrEmpty(folder))
                         continue;
+                    if (!GameDirectories.ValidInstance(path, folder)) return null;
                     var versionFolder = $@"{path}versions\{folder}\";
                     if (File.Exists(versionFolder + ".pclignore"))
                     {
@@ -310,14 +320,16 @@ public static class ModInstanceList
         }
     }
 
-    private static Dictionary<McInstanceCardType, List<PCL.McInstance>> InitMcInstanceListWithoutCache(string path)
+    private static Dictionary<McInstanceCardType, List<PCL.McInstance>> InitMcInstanceListWithoutCache(string path, List<string> folderNames)
     {
         var instanceList = new List<PCL.McInstance>();
 
         #region 循环加载每个实例的信息
 
-        foreach (var folder in new DirectoryInfo(path + "versions").GetDirectories())
+        foreach (var name in folderNames)
         {
+            if (!GameDirectories.ValidInstance(path, name)) continue;
+            var folder = new DirectoryInfo(Path.Combine(path, "versions", name));
             if (!folder.Exists || !folder.EnumerateFiles().Any())
             {
                 ModBase.Log("[Minecraft] 跳过空文件夹：" + folder.FullName);

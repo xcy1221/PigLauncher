@@ -1,0 +1,14 @@
+<Border x:Class="PCL.TransferViewSwitch"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource ColorBrushGray8}" CornerRadius="9" Padding="2"
+        VerticalAlignment="Center" HorizontalAlignment="Left">
+    <StackPanel Orientation="Horizontal">
+        <Button Name="ByCategory" Content="按分类" Style="{DynamicResource Quiet}" Padding="9,2"
+                ToolTip="按用途选择要复制的数据，例如模组、存档和资源包。" ToolTipService.Placement="Bottom"
+                MinHeight="26" Click="SelectView"/>
+        <Button Name="ByFile" Content="按文件" Style="{DynamicResource Quiet}" Padding="9,2"
+                ToolTip="展开实际目录，逐个选择文件或文件夹。每个存档按整个世界复制。" ToolTipService.Placement="Bottom"
+                MinHeight="26" Click="SelectView"/>
+    </StackPanel>
+</Border>

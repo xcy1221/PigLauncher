@@ -187,6 +187,8 @@ public class ConfigItem<TValue>(
         return result;
     }
 
+    public void InvalidateCachedValue(object context) => _valueCache.Invalidate(context);
+
     #endregion
 
     #region 事件处理
@@ -345,6 +347,9 @@ public interface ConfigItem
     /// </summary>
     /// <param name="argument">上下文参数</param>
     public bool IsDefault(object? argument = null);
+
+    /// <summary>仅清除指定上下文的内存缓存，保留磁盘配置。</summary>
+    public void InvalidateCachedValue(object context);
 
     /// <summary>
     /// 将配置项的值设置为默认值，设置后 <see cref="IsDefault"/> 将返回 <c>false</c>。

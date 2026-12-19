@@ -39,6 +39,7 @@ public static class Tooltip
 
     private const double ScaleClosed = 0.97;
     private const double ShadowBlur = 18;
+    private const double ShadowMargin = ShadowBlur + 1;
     private const double ShadowAlpha = 0.15;
     private const int MaxContentWidth = 676;
     private const double TipFontSize = 12.5;
@@ -415,7 +416,7 @@ public static class Tooltip
                 if (mark == _gen)
                 {
                     _flyout.IsOpen = false;
-                    _PopUp(target, pt);
+                    _PopUp(target, _cursor);
                 }
                 sb.Remove(_shell!);
             };
@@ -490,13 +491,14 @@ public static class Tooltip
         _shell.SetResourceReference(Border.BackgroundProperty, "ColorBrushWhite");
         _shell.SetResourceReference(Border.BorderBrushProperty, "ColorBrushGray5");
 
-        var wrap = new Grid
+        // WPF 用子元素的实际大小定位弹层。将阴影留白计入尺寸，居中和反向放置时才不会偏移。
+        var wrap = new Border
         {
-            Margin = new Thickness(ShadowBlur + 1),
+            Padding = new Thickness(ShadowMargin),
+            Child = _shell,
             SnapsToDevicePixels = true,
             UseLayoutRounding = true
         };
-        wrap.Children.Add(_shell);
 
         _flyout = new Popup
         {
@@ -505,6 +507,7 @@ public static class Tooltip
             StaysOpen = true,
             PopupAnimation = PopupAnimation.None,
             Placement = PlacementMode.Relative,
+            CustomPopupPlacementCallback = _GetPlacements,
             Child = wrap
         };
 
@@ -576,17 +579,58 @@ public static class Tooltip
         }
     }
 
+    // WPF 按弹层实际尺寸和屏幕可用空间依次尝试候选位置。尺寸已是屏幕像素，
+    // 只需将可见边缘间距和外层透明阴影的差值从 DIP 转为像素。
+    private static CustomPopupPlacement[] _GetPlacements(Size popup, Size anchor, Point offset)
+    {
+        var owner = _flyout!.PlacementTarget;
+        var mode = ToolTipService.GetPlacement(owner);
+        var dpi = VisualTreeHelper.GetDpi(owner);
+        var gap = (mode == PlacementMode.Mouse ? 16 : 5) - ShadowMargin;
+        var right = anchor.Width + gap * dpi.DpiScaleX;
+        var left = -popup.Width - gap * dpi.DpiScaleX;
+        var below = anchor.Height + gap * dpi.DpiScaleY;
+        var above = -popup.Height - gap * dpi.DpiScaleY;
+        var x = (anchor.Width - popup.Width) / 2;
+        var y = (anchor.Height - popup.Height) / 2;
+
+        return mode switch
+        {
+            PlacementMode.Right =>
+            [
+                new(new Point(right, y), PopupPrimaryAxis.Vertical),
+                new(new Point(left, y), PopupPrimaryAxis.Vertical)
+            ],
+            PlacementMode.Bottom =>
+            [
+                new(new Point(x, below), PopupPrimaryAxis.Horizontal),
+                new(new Point(x, above), PopupPrimaryAxis.Horizontal)
+            ],
+            _ =>
+            [
+                new(new Point(right, below), PopupPrimaryAxis.Horizontal),
+                new(new Point(left, below), PopupPrimaryAxis.Horizontal),
+                new(new Point(right, above), PopupPrimaryAxis.Horizontal),
+                new(new Point(left, above), PopupPrimaryAxis.Horizontal)
+            ]
+        };
+    }
+
     private static void _PlaceNear(FrameworkElement target, Point pt)
     {
         _flyout!.PlacementTarget = target;
         var mode = ToolTipService.GetPlacement(target);
 
-        if (mode is PlacementMode.Mouse)
+        if (mode is PlacementMode.Mouse or PlacementMode.Right or PlacementMode.Bottom)
         {
-            _flyout.Placement = PlacementMode.Left;
-            _flyout.PlacementRectangle = default;
-            _flyout.HorizontalOffset = Math.Round(pt.X + 15 + ToolTipService.GetHorizontalOffset(target));
-            _flyout.VerticalOffset = Math.Round(pt.Y + 15 + ToolTipService.GetVerticalOffset(target));
+            var anchor = mode == PlacementMode.Mouse
+                ? new Rect(pt, new Size())
+                : ToolTipService.GetPlacementRectangle(target);
+            if (anchor.IsEmpty) anchor = new Rect(target.RenderSize);
+            anchor.Offset(ToolTipService.GetHorizontalOffset(target), ToolTipService.GetVerticalOffset(target));
+            _flyout.Placement = PlacementMode.Custom;
+            _flyout.HorizontalOffset = _flyout.VerticalOffset = 0;
+            _flyout.PlacementRectangle = anchor;
         }
         else if (mode is PlacementMode.MousePoint)
         {

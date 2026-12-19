@@ -268,10 +268,14 @@ public partial class PageSetupUI
         if (ModAnimation.AniControlEnabled == 0) Config.Preference.MotdFont = ComboUiMotdFont.SelectedFontTag;
     }
 
+    private static string PicturesDirectory => Path.Combine(Paths.Data, "Pictures");
+    private static string MusicsDirectory => Path.Combine(Paths.Data, "Musics");
+    private static string LogoPath => Path.Combine(Paths.Data, "Logo.png");
+
     // 背景图片
     private void BtnUIBgOpen_Click(object sender, MouseButtonEventArgs e)
     {
-        ModBase.OpenExplorer(ModBase.exePath + @"PCL\Pictures\");
+        ModBase.OpenExplorer(PicturesDirectory + Path.DirectorySeparatorChar);
     }
 
     private void BtnBackgroundRefresh_Click(object sender, MouseButtonEventArgs e)
@@ -311,7 +315,7 @@ public partial class PageSetupUI
                 Lang.Text("Common.Dialog.Warning"), button2: Lang.Text("Common.Action.Cancel"),
                 isWarn: true) == 1)
         {
-            ModBase.DeleteDirectory(ModBase.exePath + @"PCL\Pictures");
+            ModBase.DeleteDirectory(PicturesDirectory);
             BackgroundRefresh(false, true);
             HintService.Hint(Lang.Text("Setup.Ui.Background.Clear.Success"), HintType.Success);
         }
@@ -327,8 +331,8 @@ public partial class PageSetupUI
         try
         {
             // 获取可用的图片文件
-            Directory.CreateDirectory(ModBase.exePath + @"PCL\Pictures\");
-            var pic = ModBase.EnumerateFiles(ModBase.exePath + @"PCL\Pictures\").Where(file =>
+            Directory.CreateDirectory(PicturesDirectory);
+            var pic = ModBase.EnumerateFiles(PicturesDirectory).Where(file =>
                     !(file.Extension.Equals(".ini", StringComparison.OrdinalIgnoreCase) ||
                       file.Extension.Equals(".db", StringComparison.OrdinalIgnoreCase))).Select(file => file.FullName)
                 .ToList();
@@ -453,11 +457,11 @@ public partial class PageSetupUI
         try
         {
             // 拷贝文件
-            File.Delete(ModBase.exePath + @"PCL\Logo.png");
-            ModBase.CopyFile(fileName, ModBase.exePath + @"PCL\Logo.png");
+            File.Delete(LogoPath);
+            ModBase.CopyFile(fileName, LogoPath);
             // 设置当前显示
             ModMain.frmMain.ImageTitleLogo.Source = null; // 防止因为 Source 属性前后的值相同而不更新 (#5628)
-            ModMain.frmMain.ImageTitleLogo.Source = ModBase.exePath + @"PCL\Logo.png";
+            ModMain.frmMain.ImageTitleLogo.Source = LogoPath;
         }
         catch (Exception ex)
         {
@@ -486,12 +490,12 @@ public partial class PageSetupUI
         Refresh: ;
 
         // 已有图片则不再选择
-        if (File.Exists(ModBase.exePath + @"PCL\Logo.png"))
+        if (File.Exists(LogoPath))
         {
             try
             {
                 ModMain.frmMain.ImageTitleLogo.Source = null; // 防止因为 Source 属性前后的值相同而不更新 (#5628)
-                ModMain.frmMain.ImageTitleLogo.Source = ModBase.exePath + @"PCL\Logo.png";
+                ModMain.frmMain.ImageTitleLogo.Source = LogoPath;
             }
             catch (Exception ex)
             {
@@ -513,7 +517,7 @@ public partial class PageSetupUI
                 e.handled = true;
                 try
                 {
-                    File.Delete(ModBase.exePath + @"PCL\Logo.png");
+                    File.Delete(LogoPath);
                 }
                 catch (Exception exx)
                 {
@@ -540,8 +544,8 @@ public partial class PageSetupUI
             try
             {
                 // 拷贝文件
-                File.Delete(ModBase.exePath + @"PCL\Logo.png");
-                ModBase.CopyFile(fileName, ModBase.exePath + @"PCL\Logo.png");
+                File.Delete(LogoPath);
+                ModBase.CopyFile(fileName, LogoPath);
                 goto Refresh;
             }
             catch (Exception ex)
@@ -559,7 +563,7 @@ public partial class PageSetupUI
     {
         try
         {
-            File.Delete(ModBase.exePath + @"PCL\Logo.png");
+            File.Delete(LogoPath);
             RadioLogoType1.SetChecked(true, true);
             HintService.Hint(Lang.Text("Setup.Ui.Logo.Clear.Success"), HintType.Success);
         }
@@ -576,7 +580,7 @@ public partial class PageSetupUI
     // 背景音乐
     private void BtnMusicOpen_Click(object sender, MouseButtonEventArgs e)
     {
-        ModBase.OpenExplorer(ModBase.exePath + @"PCL\Musics\");
+        ModBase.OpenExplorer(MusicsDirectory + Path.DirectorySeparatorChar);
     }
 
     private void BtnMusicRefresh_Click(object sender, MouseButtonEventArgs e)
@@ -593,7 +597,7 @@ public partial class PageSetupUI
             PanMusicVolume.Visibility = Visibility.Visible;
             PanMusicDetail.Visibility = Visibility.Visible;
             BtnMusicClear.Visibility = Visibility.Visible;
-            CardMusic.Title = Lang.Text("Setup.Ui.Music.TitleWithCount", ModBase.EnumerateFiles(ModBase.exePath + @"PCL\Musics\").Count());
+            CardMusic.Title = Lang.Text("Setup.Ui.Music.TitleWithCount", ModBase.EnumerateFiles(MusicsDirectory).Count());
         }
         else
         {
@@ -622,7 +626,7 @@ public partial class PageSetupUI
                 // 删除文件
                 try
                 {
-                    ModBase.DeleteDirectory(ModBase.exePath + @"PCL\Musics");
+                    ModBase.DeleteDirectory(MusicsDirectory);
                     // DisableSMTCSupport()
                     HintService.Hint(Lang.Text("Setup.Ui.Music.Delete.Success"), HintType.Success);
                 }
@@ -637,7 +641,7 @@ public partial class PageSetupUI
 
                 try
                 {
-                    Directory.CreateDirectory(ModBase.exePath + @"PCL\Musics");
+                    Directory.CreateDirectory(MusicsDirectory);
                     ModBase.RunInUi(() => ModMusic.MusicRefreshPlay(false));
                 }
                 catch (Exception ex)

@@ -44,6 +44,23 @@ public partial class PageSelectLeft : IRefreshable
         isFirstLoad = false;
     }
 
+    private bool _refreshAfterMigration;
+
+    public static void RefreshAfterMigration(string path)
+    {
+        ModInstanceList.mcInstanceListForceRefresh = true;
+        var page = ModMain.frmSelectLeft;
+        if (page != null)
+        {
+            page.mcFolderListLast = null;
+            page._refreshAfterMigration = true;
+        }
+        ModFolder.mcFolderListLoader.Start(isForceRestart: true);
+        if (page == null)
+            ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, path,
+                ModLoader.LoaderFolderRunType.ForceRun, 1, @"versions\");
+    }
+
     private void McFolderListUI()
     {
         try
@@ -180,6 +197,7 @@ public partial class PageSelectLeft : IRefreshable
                     Tag = folder
                 };
 
+                ToolTipService.SetPlacement(newItem, PlacementMode.Right);
                 ToolTipService.SetInitialShowDelay(newItem, 600);
                 newItem.Changed += (a, b) => ModMain.frmSelectLeft.Folder_Change((MyListItem)a, b);
 
@@ -250,6 +268,29 @@ public partial class PageSelectLeft : IRefreshable
             itemAdd.Click += (_, _) => AddExistingFolder();
             ModMain.frmSelectLeft.PanList.Children.Add(itemAdd);
 
+            var migrate = new MyListItem
+            {
+                IsScaleAnimationEnabled = false,
+                Type = MyListItem.CheckType.Clickable,
+                Title = "迁移配置与版本",
+                ToolTip = "将选中的版本和数据复制为新实例，保留原文件",
+                Height = 34,
+                SvgIcon = "lucide/arrow-right-left"
+            };
+            ToolTipService.SetPlacement(migrate, PlacementMode.Right);
+            migrate.Click += (_, _) => LauncherMigrationDialog.Show();
+            ModMain.frmSelectLeft.PanList.Children.Add(migrate);
+
+            var previous = new MyListItem
+            {
+                IsScaleAnimationEnabled = false, Type = MyListItem.CheckType.Clickable,
+                Title = "查看历史游戏目录", Height = 34, SvgIcon = "lucide/folder-open",
+                ToolTip = "重新选择以前使用过的目录，或把实例复制到新位置"
+            };
+            ToolTipService.SetPlacement(previous, PlacementMode.Right);
+            previous.Click += (_, _) => LauncherMigrationDialog.ShowHistoryFolders();
+            ModMain.frmSelectLeft.PanList.Children.Add(previous);
+
             // 导入整合包
             var itemInstall = new MyListItem
             {
@@ -286,9 +327,13 @@ public partial class PageSelectLeft : IRefreshable
         }
         finally
         {
-            ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader,
-                ModFolder.mcFolderSelected,
-                ModLoader.LoaderFolderRunType.RunOnUpdated,
+            // 导入可只改 PCL.ini 或已有的实例设置，versions 的修改时间未必变化。
+            var force = _refreshAfterMigration;
+            _refreshAfterMigration = false;
+            if (GameDirectories.Allowed(ModFolder.mcFolderSelected))
+                ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader,
+                    ModFolder.mcFolderSelected,
+                    force ? ModLoader.LoaderFolderRunType.ForceRun : ModLoader.LoaderFolderRunType.RunOnUpdated,
                 1,
                 "versions\\");
         }
@@ -322,7 +367,7 @@ public partial class PageSelectLeft : IRefreshable
 
     private void UpdateFolderOrder()
     {
-        States.Game.Folders = ModFolder.mcFolderList
+        GameDirectories.Folders = ModFolder.mcFolderList
             .Select(folder => $"{folder.Name}>{folder.Location}")
             .ToArray()
             .Join("|");
@@ -364,6 +409,11 @@ public partial class PageSelectLeft : IRefreshable
                 return;
             }
 
+            // 选择启动器目录时先只读定位实际的游戏目录，在确认框中明确显示将接入的位置。
+            newFolder = LauncherMigration.LocalDirectory(newFolder);
+            if (!Directory.Exists(TransferGuard.Under(newFolder, "versions")) &&
+                Directory.Exists(TransferGuard.Under(newFolder, @".minecraft\versions")))
+                newFolder = Path.Combine(newFolder, ".minecraft");
             // 要求输入显示名称
             var splitedNames = newFolder.TrimEnd('\\').Split(@"\");
             var defaultName = splitedNames.Last() == ".minecraft"
@@ -372,6 +422,7 @@ public partial class PageSelectLeft : IRefreshable
             if (defaultName.Length > 40)
                 defaultName = defaultName[..39];
             var newName = ModMain.MyMsgBoxInput(Lang.Text("Select.Folder.InputDisplayName.Title"),
+                $"{newFolder}\n确认后会在该目录写入缓存和实例设置。仅接入可信目录。\n" +
                 Lang.Text("Select.Folder.InputDisplayName.Message"), defaultName,
                 [new NullOrWhiteSpaceValidator(), new StringLengthValidator(), new BlacklistValidator([">", "|"])]);
             if (string.IsNullOrWhiteSpace(newName))
@@ -411,30 +462,29 @@ public partial class PageSelectLeft : IRefreshable
         {
             try
             {
-                if (!folderPath.EndsWith(@"\")) folderPath += @"\";
-                if (!ModBase.CheckPermission(folderPath))
+                if (string.IsNullOrWhiteSpace(folderPath)) return;
+                var root = LauncherMigration.LocalDirectory(folderPath);
+                if (!showHint && !Directory.Exists(TransferGuard.Under(root, "versions")))
                 {
-                    if (!showHint) throw new Exception("PCL 没有访问文件夹的权限：" + folderPath);
-                    HintService.Hint(Lang.Text("Select.Folder.AccessDenied"), HintType.Error);
-                    return;
+                    // 自动解包可带一层外壳，不要向每个候选子目录写入权限测试文件。
+                    var nested = Directory.EnumerateDirectories(root)
+                        .Where(dir => Directory.Exists(TransferGuard.Under(dir, "versions"))).Take(2).ToArray();
+                    if (nested.Length > 1) throw new InvalidDataException("找到多个游戏目录，请指定要接入的目录。");
+                    if (nested.Length == 1) root = nested[0];
                 }
-
-                if (!ModBase.CheckPermission(folderPath + @"versions\"))
-                    foreach (var Folder in new DirectoryInfo(folderPath).GetDirectories())
-                        if (ModBase.CheckPermission(Path.Combine(Folder.FullName, "versions")))
-                        {
-                            folderPath = Folder.FullName + @"\";
-                            break;
-                        }
-
-                var folders = new List<string>(States.Game.Folders.Split("|"));
+                TransferGuard.Under(root, "versions");
+                TransferGuard.Under(root, "PCL.ini");
+                TransferGuard.Under(root, "launcher_profiles.json");
+                ModBase.CheckPermissionWithException(root);
+                folderPath = root + "\\";
+                var folders = new List<string>(GameDirectories.Folders.Split("|"));
                 var isAdded = false;
                 var isReplace = false;
                 for (int i = 0, loopTo = folders.Count - 1; i <= loopTo; i++)
                 {
                     var folder = folders[i];
                     if (string.IsNullOrEmpty(folder)) continue;
-                    if (folder.Split(">")[1] != (folderPath ?? "")) continue;
+                    if (!string.Equals(folder.Split(">")[1], folderPath, StringComparison.OrdinalIgnoreCase)) continue;
                     isAdded = true;
                     if (folder.Split(">")[0] == displayName)
                     {
@@ -450,15 +500,20 @@ public partial class PageSelectLeft : IRefreshable
                 }
 
                 if (!isAdded) folders.Add($"{displayName}>{folderPath}");
-                States.Game.Folders = folders.ToArray().Join("|");
-                States.Game.SelectedFolder = folderPath.Replace(ModBase.exePath, "$");
+                GameDirectories.Folders = folders.ToArray().Join("|");
+                States.Game.FolderChoiceMade = true;
+                States.Game.SelectedFolder = GameDirectories.Store(folderPath);
                 ModFolder.mcFolderListLoader.Start(isForceRestart: true);
                 // 从首页首次手动添加时，实例库还没有订阅文件夹列表的完成事件。
                 if (showHint && ModMain.frmSelectLeft is null)
                     ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, folderPath,
                         ModLoader.LoaderFolderRunType.RunOnUpdated, 1, @"versions\");
                 if (isReplace) return;
-                if (showHint) HintService.Hint(Lang.Text("Select.Folder.Added", displayName), HintType.Success);
+                if (showHint)
+                {
+                    HintService.Hint(Lang.Text("Select.Folder.Added", displayName), HintType.Success);
+                    return; // 手动接入历史游戏目录时不推测整合包，也不批量关闭版本隔离。
+                }
                 var modFolder = new DirectoryInfo(folderPath + @"mods\");
                 if (!(modFolder.Exists && modFolder.EnumerateFiles().Count() >= 3)) return;
                 var versionFolder = new DirectoryInfo(folderPath + @"versions\");
@@ -500,6 +555,9 @@ public partial class PageSelectLeft : IRefreshable
         {
             Directory.CreateDirectory(ModBase.exePath + @".minecraft\");
             Directory.CreateDirectory(ModBase.exePath + @".minecraft\versions\");
+            var created = ModBase.exePath + @".minecraft\";
+            GameDirectories.Folders = string.Join("|", GameDirectories.Folders, ".minecraft>" + created);
+            States.Game.FolderChoiceMade = true;
             States.Game.SelectedFolder = @"$.minecraft\";
             ModFolder.McFolderLauncherProfilesJsonCreate(ModBase.exePath + @".minecraft\");
             HintService.Hint(Lang.Text("Select.Folder.CreateSuccess"), HintType.Success);
@@ -548,7 +606,7 @@ public partial class PageSelectLeft : IRefreshable
 
             // 若修改了本部分代码，应对应修改 Delete_Click 中的代码
             // 获取并删除列表项
-            var folders = new List<string>(States.Game.Folders.Split("|"));
+            var folders = new List<string>(GameDirectories.Folders.Split("|"));
             var name = "";
             for (int i = 0, loopTo = folders.Count - 1; i <= loopTo; i++)
             {
@@ -561,7 +619,7 @@ public partial class PageSelectLeft : IRefreshable
             }
 
             // 保存
-            States.Game.Folders = folders.Count == 0 ? "" : folders.ToArray().Join("|");
+            GameDirectories.Folders = folders.Count == 0 ? "" : folders.ToArray().Join("|");
             HintService.Hint(
                 folder.type == ModFolder.McFolder.Types.Custom
                     ? Lang.Text("Select.Folder.RemoveSuccess", name)
@@ -616,11 +674,11 @@ public partial class PageSelectLeft : IRefreshable
                 isWarn: true) != 1)
             return;
 
-        var folders = States.Game.Folders.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var folders = GameDirectories.Folders.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
         var index = folders.FindIndex(f => f.EndsWith(folder.Location));
         if (index >= 0)
             folders.RemoveAt(index);
-        States.Game.Folders = string.Join("|", folders);
+        GameDirectories.Folders = string.Join("|", folders);
 
         ModBase.RunInNewThread(() =>
         {
@@ -667,6 +725,7 @@ public partial class PageSelectLeft : IRefreshable
 
     public static void RefreshCurrent(string folder)
     {
+        if (!GameDirectories.Allowed(folder)) return;
         ModBase.WriteIni(Path.Combine(folder, "PCL.ini"), "InstanceCache", "");
         if (folder == ModFolder.mcFolderSelected)
             ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,
@@ -690,7 +749,7 @@ public partial class PageSelectLeft : IRefreshable
             if (string.IsNullOrWhiteSpace(newName))
                 return;
             // 修改自定义名
-            var folders = new List<string>(States.Game.Folders.Split("|"));
+            var folders = new List<string>(GameDirectories.Folders.Split("|"));
             var isAdded = false;
             for (int i = 0, loopTo = folders.Count - 1; i <= loopTo; i++)
             {
@@ -712,7 +771,7 @@ public partial class PageSelectLeft : IRefreshable
                 folders.Add($"{newName}>{folder.Location}");
             HintService.Hint(Lang.Text("Select.Folder.NameUpdated", newName), HintType.Success);
             // 保存
-            States.Game.Folders = folders.ToArray().Join("|");
+            GameDirectories.Folders = folders.ToArray().Join("|");
             ModFolder.mcFolderListLoader.Start(isForceRestart: true);
         }
         catch (Exception ex)

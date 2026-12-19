@@ -30,6 +30,8 @@ internal static partial class Checks
         Config.Preference.Pig.HomeScene = "";
         States.System.LastVersion = ModBase.versionCode;
         var game = Path.Combine(Root, "app", ".minecraft");
+        States.Game.FolderChoiceMade = true;
+        States.Game.Folders = ".minecraft>" + game + "\\";
         States.Game.SelectedFolder = game + "\\";
         States.Game.SelectedInstance = "雪松小屋";
         ModInstanceList.mcInstanceListForceRefresh = true;
@@ -251,8 +253,251 @@ internal static partial class Checks
             WaitUntil(() => Config.Preference.Pig.UseIllustrations && !stage.IsVisible && !rotate.IsEnabled &&
                             Preview() is CroppedBitmap);
         });
+        Run("ui-migration-refresh", () =>
+        {
+            // 从首页首次导入，再在已创建实例库的情况下仅修改同一目录的选中项。
+            var source = Directory.CreateDirectory(Path.Combine(Root, "import-fixture")).FullName;
+            foreach (var id in new[] { "Alpha", "Beta" })
+            {
+                var target = Directory.CreateDirectory(Path.Combine(source, ".minecraft", "versions", id)).FullName;
+                File.WriteAllText(Path.Combine(target, id + ".json"), JsonSerializer.Serialize(new
+                {
+                    id, type = "release", clientVersion = "1.21.1", time = "2024-08-08T00:00:00Z",
+                    releaseTime = "2024-08-08T00:00:00Z", mainClass = "net.minecraft.client.main.Main",
+                    assets = "17", logging = new { }, libraries = Array.Empty<string>(),
+                    arguments = new { game = Array.Empty<string>(), jvm = Array.Empty<string>() }
+                }));
+            }
+            foreach (string selected in new[] { "Alpha", "Beta" })
+            {
+                if (selected == "Beta") ModMain.frmSelectLeft ??= new PageSelectLeft();
+                File.WriteAllText(Path.Combine(source, "hmcl.json"), JsonSerializer.Serialize(new
+                {
+                    last = "Demo", configurations = new { Demo = new
+                    {
+                        gameDir = ".minecraft", selectedMinecraftVersion = selected,
+                        global = new { gameDirType = 0, autoMemory = true }
+                    } }
+                }));
+                var plan = LauncherMigration.Scan(source, "HMCL");
+                var result = plan.Apply([plan.Selected!], true, true, true);
+                PageSelectLeft.RefreshAfterMigration(result.Active!);
+                WaitUntil(() => ModInstanceList.McMcInstanceSelected?.Name == selected &&
+                    ModInstanceList.mcInstanceListLoader.State == ModBase.LoadState.Finished);
+                Require(ModInstanceList.McMcInstanceSelected.PathIndie == result.Active);
+                Require(ModBase.ReadIni(Path.Combine(result.Active!, "PCL.ini"), "Version") == selected);
+            }
+        });
+        Run("ui-advanced-transfer", () =>
+        {
+            var source = Path.Combine(Root, "ui-transfer-source");
+            var target = Path.Combine(Root, "ui-transfer-target");
+            CreateFixtureFile(source, "versions/雪松/雪松.json", """{"id":"雪松","libraries":[]}""");
+            CreateFixtureFile(source, "versions/雪松/雪松.jar", "example");
+            CreateFixtureFile(source, "versions/雪松/PCL/config.v1.yml",
+                "VersionArgumentIndieV2: true\nVersionRamType: 1\nVersionRamCustom: 17\nCustomInfo: example");
+            CreateFixtureFile(source, "versions/雪松/saves/保留的世界/level.dat", "world");
+            CreateFixtureFile(source, "versions/雪松/mods/保留.jar", "selected");
+            CreateFixtureFile(source, "versions/雪松/mods/跳过.jar", "skipped");
+            var before = FileSnapshot(source);
+            var window = new InstanceTransferWindow
+            {
+                ShowInTaskbar = false, Top = -9000, Left = -9000,
+                WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false
+            };
+            try
+            {
+                window.Show();
+                T Get<T>(string name) where T : FrameworkElement => (T)window.FindName(name);
+                void Click(Button b)
+                {
+                    // 模拟真实的 WPF 消息分发，给异步按钮回调安装 DispatcherSynchronizationContext。
+                    var click = window.Dispatcher.InvokeAsync(() => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+                    WaitUntil(() => click.Task.IsCompleted);
+                    click.Task.GetAwaiter().GetResult();
+                }
+                void Ready() => WaitUntil(() => Get<Button>("Next").IsEnabled);
+                var original = (States.Game.Folders, States.Game.SelectedFolder, States.Game.SelectedInstance,
+                    ModFolder.mcFolderSelected, ModInstanceList.McMcInstanceSelected);
+                foreach (var removed in new[] { "SwitchAfter", "Memory", "Mode", "Network", "ExistingId", "ExistingPreferences", "Overwrite" })
+                    Require(window.FindName(removed) == null);
+                var picker = Get<InstancePreferencePicker>("Preferences");
+                var master = (CheckBox)picker.FindName("KeepPreferences");
+                var fields = (Panel)picker.FindName("Fields");
+                var expand = (Button)picker.FindName("PreferenceDetails");
+                window.UpdateLayout();
+                var bodyPosition = Get<StackPanel>("Rows").TranslatePoint(new Point(), window);
+                Require(!fields.IsVisible && picker.Selected == InstancePreferences.All && master.IsChecked == true);
+                Click(expand);
+                WaitUntil(() => fields.IsVisible);
+                window.UpdateLayout();
+                Require(fields.Children.Count == 8 && bodyPosition == Get<StackPanel>("Rows").TranslatePoint(new Point(), window));
+                var partial = InstancePreferences.All & ~InstancePreferences.Memory;
+                fields.Children.OfType<CheckBox>().Single(box => Equals(box.Content, "内存分配")).IsChecked = false;
+                Require(master.IsChecked == null && picker.Selected == partial);
+                master.IsChecked = false;
+                Require(picker.Selected == InstancePreferences.None);
+                master.IsChecked = true;
+                Require(picker.Selected == InstancePreferences.All);
+                picker.Selected = partial;
+                Click(expand);
+                WaitUntil(() => !fields.IsVisible);
+                Require(master.IsChecked == null);
+                var expectedTarget = Path.GetFullPath(game);
+                var destination = Get<TextBox>("Target");
+                Require(Path.TrimEndingDirectorySeparator(destination.Text) == expectedTarget);
+                destination.Text = target;
+                Click(Get<Button>("DefaultTarget"));
+                Require(Path.TrimEndingDirectorySeparator(destination.Text) == expectedTarget);
+                Click(Get<Button>("HistoryButton"));
+                var noRecords = Get<TextBlock>("NoRecords");
+                Require(noRecords.IsVisible && noRecords.Text == "当前没有迁移记录" && Get<TextBlock>("Status").Text == "");
+                Click(Get<Button>("Back"));
+
+                var copyMode = Get<TextBlock>("CopyMode");
+                var switcher = Get<TransferViewSwitch>("SelectionView");
+                var byFiles = (Button)switcher.FindName("ByFile");
+                var byCategory = (Button)switcher.FindName("ByCategory");
+                Require(copyMode.IsVisible && copyMode.Text == "复制为新实例" && copyMode.ToolTip != null);
+                Require(switcher.IsVisible && picker.IsVisible && picker.Selected == partial);
+                Click(byFiles);
+                Require(Get<TextBlock>("FileMessage").IsVisible && !Get<Button>("ClearFiles").IsEnabled);
+                Require(copyMode.IsVisible && picker.IsVisible && picker.Selected == partial);
+                Click(byCategory);
+                Require(copyMode.IsVisible && picker.IsVisible && picker.Selected == partial);
+                window.UpdateLayout();
+                var sourceBox = Get<TextBox>("Source");
+                Require(sourceBox.TranslatePoint(new Point(sourceBox.ActualWidth, 0), window).X <
+                        destination.TranslatePoint(new Point(), window).X);
+                Require(destination.TranslatePoint(new Point(destination.ActualWidth, 0), window).X <
+                        copyMode.TranslatePoint(new Point(), window).X);
+                Require(picker.TranslatePoint(new Point(), window).X > destination.TranslatePoint(new Point(destination.ActualWidth, 0), window).X &&
+                        picker.TranslatePoint(new Point(0, picker.ActualHeight), window).Y < switcher.TranslatePoint(new Point(), window).Y);
+                var editor = Get<Grid>("Editor");
+                var scanSource = Get<Button>("ScanSource");
+                foreach (var blank in new[] { "   ", "" })
+                {
+                    sourceBox.Text = blank;
+                    destination.Text = blank;
+                    Require(sourceBox.ToolTip == null && destination.ToolTip == null);
+                    Click(scanSource);
+                    Ready();
+                    Require(Get<ScrollViewer>("Empty").IsVisible && Get<TextBlock>("Status").Text == "请先选择来源目录。");
+                }
+                var config = Get<Panel>("DataTypes").Children.OfType<CheckBox>().Single(box => Equals(box.Content, "模组配置"));
+                Require(config.ToolTip != null && byFiles.ToolTip != null && byCategory.ToolTip != null);
+                Require(config.FocusVisualStyle == null && Get<ComboBox>("SourceType").FocusVisualStyle == null);
+                foreach (var button in new[] { Get<Button>("BrowseSource"), Get<Button>("BrowseTarget"), scanSource, expand, byFiles })
+                {
+                    Require(button.Focusable && button.FocusVisualStyle == window.FindResource("MigrationButtonFocus"));
+                    Require(!button.Template.Triggers.OfType<Trigger>().Any(t => t.Property == UIElement.IsKeyboardFocusedProperty));
+                }
+                Require(config.InputHitTest(new Point(8, config.ActualHeight / 2)) != null);
+                Require(config.InputHitTest(new Point(config.ActualWidth - 15, config.ActualHeight / 2)) == null);
+                var label = Controls<ContentPresenter>(config).First();
+                var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+                    Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
+                label.RaiseEvent(press);
+                Require(press.Handled && config.IsChecked == true);
+                sourceBox.Text = source;
+                Require(Equals(sourceBox.ToolTip, source));
+                Click(scanSource);
+                Ready();
+                Click(Controls<Button>(editor).First(b => Equals(b.Content, "全选")));
+                window.UpdateLayout();
+                var row = Controls<CheckBox>(Get<StackPanel>("Rows")).Single();
+                row.IsChecked = false;
+                Require(Get<TextBlock>("CountLabel").Text == "已选 0 / 1 个实例");
+                row.IsChecked = true;
+                Require(Get<TextBlock>("CountLabel").Text == "已选 1 / 1 个实例");
+                var tree = Get<TransferFileTree>("FileTree");
+                T VisibleNode<T>(string id) where T : FrameworkElement
+                {
+                    T? node = null;
+                    WaitUntil(() =>
+                    {
+                        window.UpdateLayout();
+                        node = Controls<T>(tree).FirstOrDefault(c => c.IsVisible &&
+                            System.Windows.Automation.AutomationProperties.GetAutomationId(c) == id);
+                        return node != null;
+                    });
+                    return node!;
+                }
+                var mods = Get<Panel>("DataTypes").Children.OfType<CheckBox>().Single(box => Equals(box.Content, "模组"));
+                Click(byFiles);
+                Click(VisibleNode<Button>("FileExpand:mods"));
+                var skip = VisibleNode<CheckBox>(@"FilePick:mods\跳过.jar");
+                Require(skip.IsChecked == true);
+                skip.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+                WaitUntil(() => VisibleNode<CheckBox>("FilePick:mods").IsChecked == null);
+                Click(byCategory);
+                Require(mods.IsChecked == null);
+                mods.IsChecked = true;
+                Click(byFiles);
+                Require(VisibleNode<CheckBox>(@"FilePick:mods\跳过.jar").IsChecked == true);
+                VisibleNode<CheckBox>(@"FilePick:mods\跳过.jar").SetCurrentValue(CheckBox.IsCheckedProperty, false);
+                Click(byCategory);
+                Require(mods.IsChecked == null);
+                destination.Text = "  ";
+                Click(Get<Button>("Next"));
+                Ready();
+                Require(editor.IsVisible && Get<TextBlock>("Status").Text.Contains("请先选择目标目录。") && !Directory.Exists(target));
+                destination.Text = target;
+                Require(Equals(destination.ToolTip, target));
+                SaveUi(window, "transfer");
+                Click(Get<Button>("Next"));
+                Ready();
+                if (!Get<Border>("Review").IsVisible) throw new Exception(Get<TextBlock>("Status").Text);
+                Require(!Directory.Exists(target) && Get<TextBox>("Details").Text.Contains("保留的世界"));
+                Require(Get<TextBox>("Details").Text.Contains("使用默认值    内存分配"));
+                Require(Get<TextBox>("Details").Text.Contains("仅复制本地文件") && Equals(Get<Button>("Next").Content, "确认复制"));
+                Require(Get<TextBox>("Details").Text.Contains(@"mods\保留.jar") &&
+                    !Get<TextBox>("Details").Text.Contains(@"mods\跳过.jar"));
+                Click(Get<Button>("Next"));
+                Ready();
+                var saved = Path.Combine(target, "versions/雪松/saves/保留的世界/level.dat");
+                if (!File.Exists(saved)) throw new Exception(Get<TextBlock>("Status").Text);
+                Require(File.ReadAllText(saved) == "world");
+                Require(File.ReadAllText(Path.Combine(target, "versions/雪松/mods/保留.jar")) == "selected" &&
+                    !File.Exists(Path.Combine(target, "versions/雪松/mods/跳过.jar")));
+                Require(TransferSettings.ReadInstance(Path.Combine(target, "versions/雪松"))
+                    is { MemoryMode: 2, MemoryTick: null, Description: "example", Isolated: true });
+                Require(window.RefreshPath == null);
+                Require(original == (States.Game.Folders, States.Game.SelectedFolder, States.Game.SelectedInstance,
+                    ModFolder.mcFolderSelected, ModInstanceList.McMcInstanceSelected));
+                Click(Get<Button>("HistoryButton"));
+                Require(!noRecords.IsVisible && Get<TextBlock>("Status").Text == "");
+                Require(Get<StackPanel>("Records").Children.OfType<TextBlock>().Any(t => t.Text.Contains(target)));
+                VerifySnapshot(before);
+            }
+            finally { window.Close(); }
+
+            static IEnumerable<T> Controls<T>(DependencyObject parent) where T : DependencyObject
+            {
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                {
+                    var child = VisualTreeHelper.GetChild(parent, i);
+                    if (child is T t) yield return t;
+                    foreach (var nested in Controls<T>(child)) yield return nested;
+                }
+            }
+        });
         Run("ui-secondary-pages", () =>
         {
+            var manage = new PageSetupGameManage();
+            Require(manage.FindName("BtnMigrate") is MyButton { Text: "开始迁移" });
+            Require(manage.FindName("BtnUseInPlace") is MyButton { Text: "沿用原目录" });
+            var migrationOption = new MyListItem { Title = "游戏目录", Type = MyListItem.CheckType.CheckBox, Checked = true };
+            var select = new MyMsgSelect(new ModMain.MyMsgBoxConverter
+            {
+                MultiSelect = true, Content = new List<MyListItem> { migrationOption }, Button1 = "查看预览", Button2 = "取消",
+                Title = "选择要迁移的配置"
+            });
+            Require(select.Btn1.IsEnabled);
+            migrationOption.Checked = false;
+            Require(!select.Btn1.IsEnabled);
+            migrationOption.Checked = true;
+            Require(select.Btn1.IsEnabled);
             _ = new PageSelectRight();
             _ = new PageInstanceOverall();
             _ = new PageSetupPig();

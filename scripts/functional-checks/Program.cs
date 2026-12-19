@@ -26,11 +26,50 @@ internal static partial class Checks
         {
             Source = new Uri("/PCL.Core;component/App/Localization/Languages/zh-CN.xaml", UriKind.Relative)
         });
+        if (args is [var mode] && mode.StartsWith("--local-data="))
+            return LocalDataChecks(mode["--local-data=".Length..]);
         var config = new ConfigService();
         config.StartAsync().GetAwaiter().GetResult();
         if (checkUi)
         {
             UiChecks();
+            return Finish();
+        }
+        if (args.Contains("--transfer-verify"))
+        {
+            TransferResultChecks();
+            return Finish();
+        }
+        if (args.Contains("--transfer-sample"))
+        {
+            TransferSampleChecks();
+            return Finish();
+        }
+        if (args.Contains("--transfer-benchmark"))
+        {
+            TransferBenchmark();
+            return Finish();
+        }
+        if (args.Contains("--transfer-only"))
+        {
+            TransferPlannerChecks();
+            TransferDependencyChecks();
+            TransferSettingsChecks();
+            TransferJournalChecks();
+            return Finish();
+        }
+        if (args.Contains("--migration-only"))
+        {
+            PclMigrationChecks();
+            HmclMigrationChecks();
+            OfficialMigrationChecks();
+            MigrationStorageChecks();
+            MigrationChecks();
+            return Finish();
+        }
+        if (args.Contains("--migration-reopen"))
+        {
+            MigrationReopen();
             return Finish();
         }
         if (args.Contains("--modpack-only"))

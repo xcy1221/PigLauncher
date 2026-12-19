@@ -25,7 +25,9 @@
         </Style>
     </local:MyPageRight.Resources>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
-        <Grid Margin="25,22,25,20">
+        <DockPanel Margin="25,14,25,20">
+            <local:MyButton DockPanel.Dock="Top" HorizontalAlignment="Right" Height="32" Padding="14,0" Text="迁移记录与恢复" Click="TransferHistory_Click" Margin="0,0,0,12"/>
+            <Grid>
             <local:MyCard x:Name="EmptyCard" Visibility="Collapsed" VerticalAlignment="Center" MaxWidth="560">
                 <StackPanel Margin="20,32">
                     <Border CornerRadius="26" Width="52" Height="52" Background="{DynamicResource ColorBrush8}"
@@ -45,6 +47,7 @@
                 </StackPanel>
             </local:MyCard>
             <StackPanel x:Name="PanMain" Grid.IsSharedSizeScope="True" VerticalAlignment="Top" />
-        </Grid>
+            </Grid>
+        </DockPanel>
     </local:MyScrollViewer>
 </local:MyPageRight>

@@ -100,34 +100,19 @@ public partial class PageLaunchLeft
             if (packInstallPath is not null)
             {
                 ModBase.Log("[Launch] 需自动安装整合包：" + packInstallPath, ModBase.LogLevel.Debug);
-                States.Game.SelectedFolder = @"$.minecraft\";
-                if (!Directory.Exists(ModBase.exePath + @".minecraft\"))
-                {
-                    Directory.CreateDirectory(ModBase.exePath + @".minecraft\");
-                    Directory.CreateDirectory(ModBase.exePath + @".minecraft\versions\");
-                    ModFolder.McFolderLauncherProfilesJsonCreate(ModBase.exePath + @".minecraft\");
-                }
-
-                PageSelectLeft.AddFolder(ModBase.exePath + @".minecraft\",
-                    ModBase.GetFolderNameFromPath(ModBase.exePath), false);
+                States.Game.SelectedFolder = GameDirectories.Store(GameDirectories.DefaultPath);
                 ModFolder.mcFolderListLoader.WaitForExit();
             }
 
             // 确认 Minecraft 文件夹存在
-            ModFolder.mcFolderSelected =
-                States.Game.SelectedFolder.ToString().Replace("$", ModBase.exePath);
-            if (string.IsNullOrEmpty(ModFolder.mcFolderSelected) || !Directory.Exists(ModFolder.mcFolderSelected))
+            var selected = GameDirectories.Expand(States.Game.SelectedFolder);
+            if (!GameDirectories.Allowed(selected) || !Directory.Exists(selected))
             {
-                // 无效的文件夹
-                if (string.IsNullOrEmpty(ModFolder.mcFolderSelected))
-                    ModBase.Log("[Launch] 没有已储存的 Minecraft 文件夹");
-                else
-                    ModBase.Log("[Launch] Minecraft 文件夹无效，该文件夹已不存在：" + ModFolder.mcFolderSelected,
-                        ModBase.LogLevel.Debug);
-                ModFolder.mcFolderListLoader.WaitForExit(isForceRestart: true);
-                States.Game.SelectedFolder = ModFolder.mcFolderList[0].Location.Replace(ModBase.exePath, "$");
+                selected = GameDirectories.DefaultPath;
+                if (!GameDirectories.Allowed(selected)) throw new IOException("游戏目录未确认或已不可用。");
+                States.Game.SelectedFolder = GameDirectories.Store(selected);
             }
-
+            ModFolder.mcFolderSelected = selected;
             ModBase.Log("[Launch] Minecraft 文件夹：" + ModFolder.mcFolderSelected);
             if (Config.Debug.AddRandomDelay)
                 Thread.Sleep(RandomUtils.NextInt(500, 3000));
@@ -160,7 +145,7 @@ public partial class PageLaunchLeft
 
             // 确认 Minecraft 版本实例
             var selection = States.Game.SelectedInstance;
-            var instance = selection == "" ? null : new McInstance(selection);
+            var instance = GameDirectories.ValidInstance(selected, selection) ? new McInstance(selection) : null;
             // 首页需要已解析的版本和最近游玩列表。复用实例列表缓存，避免仅 Check 将加载器显示成原版。
             var valid = instance is not null && instance.PathInstance.StartsWithF(ModFolder.mcFolderSelected) &&
                         instance.Check();
@@ -202,6 +187,7 @@ public partial class PageLaunchLeft
                 ModInstanceList.McMcInstanceSelected = instance; // 绕这一圈是为了避免 McInstanceCheck 触发第二次实例改变
                 isLoadFinished = true;
                 RefreshButtonsUI();
+                LauncherMigrationDialog.StartupInstancesLoaded();
                 RefreshPage(false); // 有可能选择的版本变化了，需要重新刷新
                 // If IsProfileVaild() = "" Then McLoginLoader.Start() '自动登录
             });

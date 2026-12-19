@@ -8,7 +8,6 @@ on:
       tag:
         description: Version tag to build
         required: true
-        default: v0.1.0-preview.2
         type: string
 
 permissions:
@@ -31,7 +30,7 @@ jobs:
       - name: Checkout version tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Install pinned .NET SDK
@@ -39,65 +38,26 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Build and verify package
+      - name: Build and verify PigLauncher
         id: package
         env:
           PCL_MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
           PCL_CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: ./scripts/New-ReleasePackage.ps1 -UseSystemDotnet -EmbedServiceCredentials -ExpectedTag $env:RELEASE_TAG
+        run: ./scripts/New-ReleasePackage.ps1 -UseSystemDotnet -VerifyStartup -EmbedServiceCredentials -ExpectedTag $env:RELEASE_TAG
 
       - name: Save build artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: PigLauncher-${{ env.RELEASE_TAG }}-win-x64
+          name: PigLauncher-${{ env.RELEASE_TAG }}-win-x64-attempt-${{ github.run_attempt }}
           path: |
             ${{ steps.package.outputs.exe_path }}
             ${{ steps.package.outputs.checksum_path }}
           if-no-files-found: error
           retention-days: 3
 
-      - name: Replace draft release attachments
+      - name: Verify and update draft release attachments
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PACKAGE_EXE: ${{ steps.package.outputs.exe_path }}
           PACKAGE_CHECKSUM: ${{ steps.package.outputs.checksum_path }}
-          PACKAGE_VERSION: ${{ steps.package.outputs.version }}
-          PACKAGE_PRERELEASE: ${{ contains(steps.package.outputs.version, '-') }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $draft = gh release view $env:RELEASE_TAG --json isDraft --jq '.isDraft' 2>$null
-          $releaseExists = $LASTEXITCODE -eq 0
-          if ($releaseExists -and $draft.Trim() -ne 'true') { throw 'Only draft releases may be replaced.' }
-          $notesPath = "releases/$env:PACKAGE_VERSION.md"
-          if (!(Test-Path -LiteralPath $notesPath)) { throw 'Missing version release notes.' }
-          $notes = Get-Content -LiteralPath $notesPath -Raw
-          $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-          $commit = (git rev-parse HEAD).Trim()
-          $notes += "`n`n自动构建：$runUrl`n源码提交：$commit`n"
-          $bodyFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          [IO.File]::WriteAllText($bodyFile, $notes, [Text.UTF8Encoding]::new($false))
-          if ($releaseExists) {
-            gh release edit $env:RELEASE_TAG --draft "--prerelease=$env:PACKAGE_PRERELEASE" --title "猪咪启动器 $env:PACKAGE_VERSION" --notes-file $bodyFile
-          } else {
-            gh release create $env:RELEASE_TAG --draft "--prerelease=$env:PACKAGE_PRERELEASE" --verify-tag --title "猪咪启动器 $env:PACKAGE_VERSION" --notes-file $bodyFile
-          }
-          if ($LASTEXITCODE -ne 0) { throw 'Failed to prepare draft release.' }
-          gh release upload $env:RELEASE_TAG $env:PACKAGE_EXE $env:PACKAGE_CHECKSUM --clobber
-          if ($LASTEXITCODE -ne 0) { throw 'Failed to upload release attachments.' }
-          $release = gh release view $env:RELEASE_TAG --json isDraft,isPrerelease,assets | ConvertFrom-Json
-          $expectedPrerelease = $env:PACKAGE_PRERELEASE -eq 'true'
-          if ($LASTEXITCODE -ne 0 -or !$release.isDraft -or $release.isPrerelease -ne $expectedPrerelease) { throw 'Draft release verification failed.' }
-          $expectedNames = @($env:PACKAGE_EXE, $env:PACKAGE_CHECKSUM) | ForEach-Object { [IO.Path]::GetFileName($_) }
-          foreach ($file in @($env:PACKAGE_EXE, $env:PACKAGE_CHECKSUM)) {
-            $asset = @($release.assets | Where-Object name -eq ([IO.Path]::GetFileName($file)))
-            $expected = 'sha256:' + (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne $expected) {
-              throw 'Uploaded attachment checksum verification failed.'
-            }
-          }
-          foreach ($asset in $release.assets | Where-Object { $_.name -notin $expectedNames }) {
-            gh release delete-asset $env:RELEASE_TAG $asset.name --yes
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to remove obsolete draft attachment.' }
-          }
-          Write-Output 'Draft release attachments verified.'
+        run: ./scripts/Sync-ReleaseDraft.ps1 -PackageDirectory (Split-Path -Parent $env:PACKAGE_CHECKSUM) -Tag $env:RELEASE_TAG

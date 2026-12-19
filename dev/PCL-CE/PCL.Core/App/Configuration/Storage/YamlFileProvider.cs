@@ -69,6 +69,22 @@ public class YamlFileProvider : CommonFileProvider, IEnumerableKeyProvider
         _rootNode = [];
     }
 
+    internal string? ReadScalar(string key) =>
+        _rootNode.Children.TryGetValue(key, out var node) && node is YamlScalarNode scalar ? scalar.Value : null;
+
+    // 仅在配置初始化期间调用，保留原始节点和首次保存的历史值。
+    internal void Archive(string key, string previousKey)
+    {
+        if (!_rootNode.Children.TryGetValue(key, out var node)) return;
+        if (!_rootNode.Children.ContainsKey(previousKey)) _rootNode.Add(previousKey, node);
+        else if (key == "LaunchFolders" && node is YamlScalarNode { Value: { } folders })
+        {
+            var all = (ReadScalar(previousKey) + "|" + folders).Split('|', StringSplitOptions.RemoveEmptyEntries);
+            Set(previousKey, string.Join('|', all.Distinct(StringComparer.OrdinalIgnoreCase)));
+        }
+        _rootNode.Children.Remove(key);
+    }
+
     public override T Get<T>(string key)
     {
         var result = _rootNode.Children[key];

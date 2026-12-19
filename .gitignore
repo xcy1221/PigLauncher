@@ -1,4 +1,6 @@
 .local/
+.piglauncher/
+.piglauncher-transfer/
 **/service-config.json
 dev/PigLauncher/
 **/bin/

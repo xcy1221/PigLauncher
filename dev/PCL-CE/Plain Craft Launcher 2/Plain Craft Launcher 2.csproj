@@ -30,7 +30,7 @@
         <Company>xcy1221</Company>
         <Authors>xcy1221</Authors>
         <Copyright>Copyright © 2026 xcy1221. Based on PCL CE; upstream copyright notices retained.</Copyright>
-        <Version>0.1.0-preview.3</Version>
+        <Version>0.1.0-preview.4</Version>
         <AssemblyVersion>0.1.0.0</AssemblyVersion>
         <FileVersion>0.1.0.0</FileVersion>
         <NoWarn>
@@ -39,6 +39,13 @@
         </NoWarn>
         <DefaultItemExcludes>$(DefaultItemExcludes);$(ProjectDir)**\*.vb</DefaultItemExcludes>
         <CETCompat>false</CETCompat>
+    </PropertyGroup>
+    <!-- 发行版由原生入口部署托管文件，保持调试与普通开发构建可独立运行。 -->
+    <PropertyGroup Condition="'$(PigNativeHost)' == 'true'">
+        <PublishSingleFile>false</PublishSingleFile>
+        <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+        <UseAppHost>false</UseAppHost>
+        <SatelliteResourceLanguages>zh-Hans;zh-Hant;zh-CN;zh-TW;en;en-US;en-GB;fr;fr-FR;es;es-ES;ja;ja-JP</SatelliteResourceLanguages>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
         <OutputPath>bin\Debug\</OutputPath>

@@ -416,26 +416,27 @@ namespace PCL
 
             // 确认路径
             relativeUrl = relativeUrl.Replace('/', Path.DirectorySeparatorChar);
-            var pclDir = Path.Combine(Basics.ExecutableDirectory, "PCL");
+            var dataDir = Path.GetFullPath(Paths.Data);
 
             if (Path.IsPathFullyQualified(relativeUrl)) // 绝对路径
             {
                 ModBase.Log($"[Control] 自定义事件中由绝对路径 {type}: {relativeUrl}");
-                return [relativeUrl, pclDir];
+                return [relativeUrl, dataDir];
             }
-            if (File.Exists(Path.Combine(pclDir, relativeUrl))) // 相对 PCL 文件夹的路径
+            if (File.Exists(Path.Combine(dataDir, relativeUrl))) // 相对启动器配置目录的路径
             {
-                var fullPath = Path.Combine(pclDir, relativeUrl);
+                var fullPath = Path.Combine(dataDir, relativeUrl);
                 var resolved = Path.GetFullPath(fullPath);
-                if (!resolved.StartsWith(pclDir, StringComparison.OrdinalIgnoreCase))
+                var directoryPrefix = Path.EndsInDirectorySeparator(dataDir) ? dataDir : dataDir + Path.DirectorySeparatorChar;
+                if (!resolved.StartsWith(directoryPrefix, StringComparison.OrdinalIgnoreCase))
                     throw new UnauthorizedAccessException(Lang.Text("Event.Error.FileNotFound", relativeUrl));
-                ModBase.Log($"[Control] 自定义事件中由相对 PCL 文件夹的路径 {type}: {fullPath}");
-                return [fullPath, pclDir];
+                ModBase.Log($"[Control] 自定义事件中由相对启动器配置目录的路径 {type}: {fullPath}");
+                return [fullPath, dataDir];
             }
             if (type is EventType.OpenFile or EventType.ExecuteCommand) // 直接使用原有路径启动程序
             {
                 ModBase.Log($"[Control] 自定义事件中直接 {type}: {relativeUrl}");
-                return [relativeUrl, pclDir];
+                return [relativeUrl, dataDir];
             }
             throw new FileNotFoundException(Lang.Text("Event.Error.FileNotFound", relativeUrl), relativeUrl);
         }

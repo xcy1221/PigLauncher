@@ -65,6 +65,7 @@ public partial class FormMain
         ThemeService.ColorThemeChanged += theme => ThemeManager.ThemeRefresh((int)theme);
         // 窗体参数初始化
         ModMain.frmMain = this;
+        GameDirectories.Prepare();
         ModMain.frmLaunchLeft = new PageLaunchLeft();
         ModMain.frmLaunchRight = new PageLaunchRight();
         // 版本号改变
@@ -286,6 +287,8 @@ public partial class FormMain
                                 Lang.Text("Main.Telemetry.Title"), Lang.Text("Common.Action.Agree"), Lang.Text("Common.Action.Decline"));
                     Config.System.TelemetryConfig.SetValue(selection == 1, forceNewValue: true);
                 }
+                if (States.System.LauncherEula)
+                    ModBase.RunInUi(LauncherMigrationDialog.StartupDialogsFinished);
                 // 启动加载器池
                 try
                 {
@@ -1074,11 +1077,12 @@ public partial class FormMain
             if (extension == "xaml")
             {
                 ModBase.Log("[System] 文件后缀为 XAML，作为主页加载");
-                if (File.Exists(ModBase.exePath + @"PCL\Custom.xaml"))
+                var homepageFile = Path.Combine(Paths.Data, "Custom.xaml");
+                if (File.Exists(homepageFile))
                     if (ModMain.MyMsgBox(Lang.Text("Main.FileDrag.HomepageExists"), Lang.Text("Main.FileDrag.OverwriteTitle"), Lang.Text("Common.Action.Overwrite"), Lang.Text("Common.Action.Cancel")) == 2)
                         return;
 
-                ModBase.CopyFile(filePath, ModBase.exePath + @"PCL\Custom.xaml");
+                ModBase.CopyFile(filePath, homepageFile);
                 ModBase.RunInUi(() =>
                 {
                     Config.Preference.Homepage.Type = 1;

@@ -77,9 +77,9 @@ public static class UpdateManager
 
     public static void UpdateRestart(bool triggerRestartAndByEnd, bool triggerRestart = true)
     {
+        var fileName = Path.Combine(Paths.Data, "PigLauncher.exe");
         try
         {
-            var fileName = ModBase.exePath + @"PCL\Plain Craft Launcher Community Edition.exe";
             if (!File.Exists(fileName))
             {
                 ModBase.Log("[System] 更新失败：未找到更新文件");
@@ -102,7 +102,7 @@ public static class UpdateManager
         {
             ModBase.Log(ex, "自动更新时触发 Win32 错误，疑似被拦截");
             ModMain.MyMsgBox(
-                Lang.Text("Update.Error.UpdateBlockedMessage", ModBase.exePath),
+                Lang.Text("Update.Error.UpdateBlockedMessage", fileName),
                 Lang.Text("Update.Error.UpdateBlocked"),
                 Lang.Text("Common.Action.Confirm"),
                 "",

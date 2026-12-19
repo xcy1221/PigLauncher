@@ -3,7 +3,9 @@ param(
     [string]$RunId = (Get-Date -Format 'yyyyMMdd-HHmmss'),
     [switch]$UseDevBuild,
     [ValidatePattern('^\d{8}-\d{6}$')]
-    [string]$BuildId
+    [string]$BuildId,
+    # 仅用于复测历史双版本构建。
+    [switch]$Compressed
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -14,7 +16,10 @@ if (Test-Path -LiteralPath $runRoot) { throw '运行目录已存在，请使用�
 
 # 仅在当前源码版本的打包目录中寻找成品，避免选到其他版本或构建中间文件。
 $package = $null
+$exeName = if ($Compressed) { 'PigLauncher-Compressed.exe' } else { 'PigLauncher.exe' }
 if ($BuildId -and $UseDevBuild) { throw '本地构建编号和开发版不能同时指定。' }
+if ($Compressed -and $UseDevBuild) { throw '历史压缩包不能与 -UseDevBuild 同时指定。' }
+if ($Compressed) { Write-Warning '正在选择历史压缩包。测试新架构请省略 -Compressed。' }
 if (!$UseDevBuild) {
     $version = & (Join-Path $PSScriptRoot 'Get-ReleaseVersion.ps1')
     $releaseRoot = Join-Path $projectRoot ".local\releases\$($version.Tag)-win-x64"
@@ -22,20 +27,32 @@ if (!$UseDevBuild) {
         $package = Get-ChildItem -LiteralPath $releaseRoot -Directory |
             Where-Object {
                 $_.Name -match '^\d{8}-\d{6}$' -and (!$BuildId -or $_.Name -eq $BuildId) -and
-                    (Test-Path -LiteralPath (Join-Path $_.FullName 'release\PigLauncher.exe') -PathType Leaf)
+                    (Test-Path -LiteralPath (Join-Path $_.FullName "release\$exeName") -PathType Leaf)
             } |
             Sort-Object Name -Descending | Select-Object -First 1
     }
-    if ($BuildId -and !$package) { throw "未找到当前版本的本地构建 $BuildId，请核对 $releaseRoot。" }
+    if ($BuildId -and !$package) { throw "当前版本的本地构建 $BuildId 中未找到 $exeName，请核对 $releaseRoot。" }
+    if ($Compressed -and !$package) { throw "未找到历史构建 $exeName。当前工作流仅生成 PigLauncher.exe。" }
 }
 if ($package) {
     $distribution = Join-Path $package.FullName 'release'
     $checksum = Join-Path $distribution 'SHA256SUMS.txt'
-    if (!(Test-Path -LiteralPath $checksum -PathType Leaf) -or
-        (Get-Content -LiteralPath $checksum -Raw) -notmatch '\A([a-fA-F0-9]{64})[ \t]+PigLauncher\.exe\s*\z') {
-        throw "本地包缺少有效的校验文件，请重新打包。$checksum"
+    if (!(Test-Path -LiteralPath $checksum -PathType Leaf)) {
+        throw "本地包缺少校验文件，请重新打包。$checksum"
     }
-    $expectedHash = $Matches[1]
+    # 新包仅含 PigLauncher.exe 的记录。兼容历史双版本清单，不依赖行序。
+    $hashes = @{}
+    foreach ($line in (Get-Content -LiteralPath $checksum -Encoding UTF8)) {
+        if ($line -cnotmatch '\A([a-fA-F0-9]{64})[ \t]+(PigLauncher(?:-Compressed)?\.exe)[ \t]*\z' -or
+            $hashes.ContainsKey($Matches[2])) {
+            throw "本地包的校验记录无效或重复，请重新打包。$checksum"
+        }
+        $hashes[$Matches[2]] = $Matches[1]
+    }
+    if (!$hashes.ContainsKey('PigLauncher.exe') -or !$hashes.ContainsKey($exeName)) {
+        throw "本地包的校验文件缺少标准版或所选文件 $exeName 的记录。$checksum"
+    }
+    $expectedHash = $hashes[$exeName]
 } else {
     $distribution = Join-Path $projectRoot 'dev\PigLauncher'
     if (!(Test-Path -LiteralPath (Join-Path $distribution 'PigLauncher.exe') -PathType Leaf)) {
@@ -43,7 +60,7 @@ if ($package) {
     }
     if (!$UseDevBuild) { Write-Warning '未找到当前版本的本地包，将使用 dev\PigLauncher，界面可能较旧。' }
 }
-$sourceExe = Join-Path $distribution 'PigLauncher.exe'
+$sourceExe = Join-Path $distribution $exeName
 $buildVersion = (Get-Item -LiteralPath $sourceExe).VersionInfo.ProductVersion
 Write-Host "测试版本 $buildVersion`n来源 $sourceExe"
 Write-Host '正在记录测试前状态。测试使用独立数据，不会载入日常账号和游戏实例。'
@@ -53,7 +70,7 @@ $evidence = New-Item -ItemType Directory -Path (Join-Path $runRoot 'evidence')
 function Get-ProtectedState {
     $gameParent = [IO.Path]::GetFullPath((Join-Path $projectRoot '..'))
     $protectedPaths = @(
-        (Join-Path $gameParent '.minecraft'), (Join-Path $gameParent 'PCL'),
+        (Join-Path $gameParent '.minecraft'), (Join-Path $gameParent '.piglauncher'), (Join-Path $gameParent 'PCL'),
         "$env:APPDATA\PCL", "$env:APPDATA\PCLCE", "$env:APPDATA\PCLCE_Debug",
         "$env:APPDATA\.PCLCE", "$env:APPDATA\.PCLCEDebug",
         "$env:APPDATA\PigLauncher", "$env:LOCALAPPDATA\PigLauncher"
@@ -84,14 +101,17 @@ $before | Set-Content (Join-Path $evidence 'before.json')
 $process = $null
 try {
     foreach ($name in @('app','temp','config')) { New-Item -ItemType Directory -Path (Join-Path $runRoot $name) | Out-Null }
-    $testExe = Join-Path $runRoot 'app\PigLauncher.exe'
+    $testExe = Join-Path $runRoot "app\$exeName"
     if ($package) {
         Copy-Item -LiteralPath $sourceExe -Destination $testExe
         if ((Get-FileHash -LiteralPath $testExe -Algorithm SHA256).Hash -ne $expectedHash) {
-            throw "本地包的 SHA-256 校验失败，已停止启动。$sourceExe"
+            throw "本地包 $exeName 的 SHA-256 校验失败，已停止启动。$sourceExe"
         }
     } else {
-        Copy-Item -Path (Join-Path $distribution '*') -Destination (Join-Path $runRoot 'app') -Recurse
+        # 开发版旁可能已有日常数据，避免触发旧配置迁移或载入真实实例。
+        Get-ChildItem -LiteralPath $distribution |
+            Where-Object Name -notin @('.piglauncher','PCL','.minecraft') |
+            Copy-Item -Destination (Join-Path $runRoot 'app') -Recurse
     }
     @("Version=$buildVersion", "Source=$sourceExe") | Set-Content (Join-Path $evidence 'build.txt') -Encoding UTF8
     $serviceConfigPath = Join-Path $projectRoot '.local\service-config.json'
@@ -117,6 +137,8 @@ try {
     $start.UseShellExecute = $false
     $start.EnvironmentVariables['PIGLAUNCHER_TEST_ROOT'] = $runRoot
     $start.EnvironmentVariables['DOTNET_ROOT'] = Join-Path $projectRoot '.local\dotnet'
+    # 供原生引导程序在隔离测试中复用项目 SDK，避免每个新目录重复下载运行库。
+    $start.EnvironmentVariables['PIGLAUNCHER_TEST_DOTNET'] = $start.EnvironmentVariables['DOTNET_ROOT']
     $start.EnvironmentVariables['TEMP'] = Join-Path $runRoot 'temp'
     $start.EnvironmentVariables['TMP'] = Join-Path $runRoot 'temp'
     $networkConfigPath = Join-Path $projectRoot '.local\network-config.json'
@@ -141,7 +163,9 @@ try {
 finally {
     Write-Host '正在清理测试目录并核对保护状态，请等待脚本结束。'
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
-    $logs = Join-Path $runRoot 'app\PCL\Log'
+    $logs = Join-Path $runRoot 'app\.piglauncher\Log'
+    # 手工对比旧构建时仍保留它的日志。
+    if (!(Test-Path -LiteralPath $logs -PathType Container)) { $logs = Join-Path $runRoot 'app\PCL\Log' }
     if (Test-Path -LiteralPath $logs) { Copy-Item -LiteralPath $logs -Destination (Join-Path $evidence 'launcher-logs') -Recurse }
     $removed = @()
     foreach ($item in Get-ChildItem -LiteralPath $runRoot -Force | Where-Object Name -ne 'evidence') {

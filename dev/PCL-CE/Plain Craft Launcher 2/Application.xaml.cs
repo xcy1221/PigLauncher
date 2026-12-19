@@ -56,8 +56,8 @@ public partial class Application
                     }
 
             // 初始化文件结构
-            Directory.CreateDirectory(ModBase.exePath + @"PCL\Pictures");
-            Directory.CreateDirectory(ModBase.exePath + @"PCL\Musics");
+            Directory.CreateDirectory(Path.Combine(Paths.Data, "Pictures"));
+            Directory.CreateDirectory(Path.Combine(Paths.Data, "Musics"));
             Directory.CreateDirectory(Path.Combine(ModBase.pathTemp, "Cache"));
             Directory.CreateDirectory(Path.Combine(ModBase.pathTemp, "Download"));
             Directory.CreateDirectory(ModBase.pathAppdata);
@@ -81,14 +81,6 @@ public partial class Application
                 updateBranchCfg.SetValue(ModBase.versionBaseName.Contains("beta")
                     ? Core.App.UpdateChannel.Beta
                     : Core.App.UpdateChannel.Release);
-
-            // 删除旧日志
-            for (var i = 1; i <= 5; i++)
-            {
-                var oldLogFile = $@"{ModBase.exePath}PCL\Log-CE{i}.log";
-                if (File.Exists(oldLogFile))
-                    File.Delete(oldLogFile);
-            }
 
             // 计时
             ModBase.Log("[Start] 第一阶段加载用时：" + (TimeUtils.GetTimeTick() - ModBase.applicationStartTick) + " ms");

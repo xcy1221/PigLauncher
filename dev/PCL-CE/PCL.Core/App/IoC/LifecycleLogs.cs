@@ -18,7 +18,12 @@ partial class Lifecycle
         service.OnLog(item);
     }
 
-    public static string PendingLogDirectory { get; set; } = @"PCL\Log";
+    private static string? _pendingLogDirectory;
+    public static string PendingLogDirectory
+    {
+        get => _pendingLogDirectory ?? Path.Combine(Paths.Data, "Log");
+        set => _pendingLogDirectory = value;
+    }
     public static string PendingLogFileName { get; set; } = "LastPending.log";
 
     /// <summary>

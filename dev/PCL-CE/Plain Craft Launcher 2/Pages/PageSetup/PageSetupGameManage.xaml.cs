@@ -49,6 +49,12 @@ public partial class PageSetupGameManage
         ModAnimation.AniControlEnabled -= 1;
     }
 
+    private void Migrate_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        LauncherMigrationDialog.Show();
+
+    private void UseInPlace_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        LauncherMigrationDialog.UseInPlace();
+
     public void Reload()
     {
         // 下载

@@ -18,6 +18,11 @@ public static class Paths
     /// </summary>
     public static string DefaultDirectory => Basics.ExecutableDirectory;
 
+    public const string DataDirectoryName = ".piglauncher";
+
+    /// <summary>仅供识别旧版配置与查找已有运行时，禁止在此创建启动器文件。</summary>
+    public static string LegacyData { get; }
+
     private static string _data;
     private static string _sharedData;
     private static string _sharedLocalData;
@@ -71,7 +76,7 @@ public static class Paths
         const string oldName = ".PigLauncher";
 #endif
         // fill paths
-        _data = Path.Combine(DefaultDirectory, "PCL");
+        var appDirectory = DefaultDirectory;
         _sharedData = GetSpecialPath(Special.ApplicationData, name);
         _sharedLocalData = GetSpecialPath(Special.LocalApplicationData, name);
         _temp = Path.Combine(Path.GetTempPath(), name);
@@ -80,12 +85,14 @@ public static class Paths
         if (!string.IsNullOrEmpty(testRoot))
         {
             testRoot = Path.GetFullPath(testRoot);
-            _data = Path.Combine(testRoot, "app", "PCL");
+            appDirectory = Path.Combine(testRoot, "app");
             _sharedData = Path.Combine(testRoot, "config");
             _sharedLocalData = Path.Combine(testRoot, "cache");
             _temp = Path.Combine(testRoot, "temp");
             OldSharedData = Path.Combine(testRoot, "legacy-config");
         }
+        _data = Path.Combine(appDirectory, DataDirectoryName);
+        LegacyData = Path.Combine(appDirectory, "PCL");
 #if DEBUG
         // read environment variables
         EnvironmentInterop.ReadVariable("PCL_PATH", ref _data);
